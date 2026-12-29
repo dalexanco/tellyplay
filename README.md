@@ -76,7 +76,7 @@ Données : `~/Library/Application Support/tvcast/state.json` (positions, TV choi
 - `player.py` : déroulé d'une lecture, relevé de position, nouvel essai, coupures
 - `store.py` : positions, TV choisie, journal (`state.json`)
 - `server.py` : API HTTP locale ; `cli.py` : ligne de commande
-- `ui/` : fenêtre Neutralinojs, en TypeScript sans framework ; `ui/scripts/pack.sh` assemble le `.app`
+- `ui/` : fenêtre Neutralinojs, en React et Tailwind CSS (couleurs dans `ui/src/style.css`) ; `ui/scripts/pack.sh` assemble le `.app`
 
 ## API
 

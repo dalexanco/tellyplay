@@ -43,5 +43,4 @@ export function language(code: string): string {
 /** Minuscule initiale, sauf pour un sigle comme MP4. */
 export const lower = (text: string) => (/^.[A-Z0-9]/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
 
-export const esc = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
