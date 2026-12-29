@@ -1,0 +1,20 @@
+{
+  "name": "tvcast-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "app": "pnpm build && ./scripts/pack.sh"
+  },
+  "dependencies": {
+    "@neutralinojs/lib": "^6.11.0"
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "^11.8.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

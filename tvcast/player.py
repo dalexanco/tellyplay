@@ -88,7 +88,10 @@ class Player:
                 raise PlayerError("La lecture précédente ne s'arrête pas")
 
     def close(self) -> None:
+        """Avant de s'arrêter : le fichier ne sera plus servi, autant rendre la TV."""
         with self._start_lock:
+            if self._job:
+                self._job.quit_app = True
             self._abandon()
 
     def wait(self, timeout: float | None = None) -> None:
@@ -159,7 +162,7 @@ class Player:
         copy = media.copy_path(job.path, job.audio, self.cfg)
         if not copy.exists():
             self._set(job, phase="converting", progress=0.0)
-            fixes = ", ".join(f"{c.name.lower()} : {c.fix.lower()}" for c in info.checks if c.fix)
+            fixes = ", ".join(f"{c.name.lower()} : {c.fix}" for c in info.checks if c.fix)
             self.store.log(f"Préparation d'une copie : {info.title}", fixes)
             media.convert(info, self.cfg, lambda p: self._set(job, progress=round(p, 3)), job.cancel)
             self.store.log("Copie prête", str(copy))

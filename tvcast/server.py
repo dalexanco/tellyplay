@@ -3,6 +3,7 @@
 import json
 import re
 import signal
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -33,6 +34,7 @@ class App:
         self.store = store or Store(cfg.data_dir)
         self.player = player or Player(cfg, self.store)
         self._scan = threading.Lock()
+        self._analyzed: set[str] = set()
         self.routes = {
             ("GET", "/status"): self.status,
             ("GET", "/recents"): self.recents,
@@ -75,6 +77,7 @@ class App:
         saved = self.store.file(path)
         audio = _number(body, "audio", saved.get("audio", 0))
         info = media.analyze(path, self.cfg, int(audio))
+        self._analyzed.add(path)
         return {
             **info.as_dict(),
             "position": saved.get("position", 0),
@@ -121,8 +124,8 @@ class App:
 
     def frame(self, query: dict) -> bytes:
         path = media.canonical(_text(query, "path"))
-        # Limité aux fichiers déjà lus : cette route n'ouvre pas un chemin quelconque.
-        if not self.store.file(path) or not Path(path).is_file():
+        # Limité aux fichiers déjà analysés ou lus : cette route n'ouvre pas un chemin quelconque.
+        if not (path in self._analyzed or self.store.file(path)) or not Path(path).is_file():
             raise ApiError(404, "Fichier inconnu")
         return media.frame(path, _number(query, "at", self.store.file(path).get("position", 0)), self.cfg)
 
@@ -227,7 +230,8 @@ def make_server(app: App, port: int) -> ThreadingHTTPServer:
     return ThreadingHTTPServer((HOST, port), Handler)
 
 
-def serve(cfg: Config) -> None:
+def serve(cfg: Config, attached: bool = False) -> None:
+    """`attached` : s'arrêter avec le programme qui nous a lancés."""
     app = App(cfg)
     server = make_server(app, cfg.port)
 
@@ -236,6 +240,9 @@ def serve(cfg: Config) -> None:
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+    if attached:
+        # Le tube d'entrée se ferme quand l'app disparaît, même si elle plante : pas d'orphelin.
+        threading.Thread(target=lambda: (sys.stdin.buffer.read(), stop()), daemon=True).start()
     missing = [name for name, found in cfg.tools().items() if not found]
     app.store.log(
         "Daemon démarré",

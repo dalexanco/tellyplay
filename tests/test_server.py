@@ -49,6 +49,7 @@ class Api(Case):
         path = subtitled()
         info = self.call("POST", "/analyze", {"path": path})
         self.assertEqual((info["verdict"], info["ready"], info["position"]), ("convert", False, 0))
+        self.assertEqual(request(self.port, "GET", "/frame?at=5&path=" + urllib.parse.quote(path))[0], 200)
         self.call("POST", "/play", {"path": path, "at": 15})
         self.until("playing")
         self.call("DELETE", "/cache", expect=409)
@@ -115,9 +116,9 @@ class Process(Case):
         self.assertEqual(out.returncode, 1)
         self.assertIn("La TV n'a pas pu lire ce fichier", out.stderr)
 
-    def test_daemon_survives_client_and_stops_cleanly(self):
-        cmd = [sys.executable, "-m", "tvcast", "daemon"]
-        daemon = subprocess.Popen(cmd, env=self.env, cwd=self.root)
+    def daemon_playing(self, *options, **popen):
+        cmd = [sys.executable, "-m", "tvcast", "daemon", *options]
+        daemon = subprocess.Popen(cmd, env=self.env, cwd=self.root, **popen)
         self.addCleanup(daemon.wait)
         self.addCleanup(daemon.kill)
         for _ in range(100):
@@ -135,8 +136,20 @@ class Process(Case):
             time.sleep(0.05)
         self.assertEqual(playback["phase"], "playing")
         self.assertEqual(self.tv.downloads, [(206, Path(plain()).stat().st_size)])
-        daemon.send_signal(signal.SIGTERM)
+        return daemon
+
+    def assert_clean_stop(self, daemon):
         self.assertEqual(daemon.wait(15), 0)
-        self.assertEqual(self.tv._state, "IDLE")
+        self.assertIsNone(self.tv.app)
         state = json.loads((self.dir / "data/state.json").read_text())
         self.assertGreaterEqual(state["files"][plain()]["position"], 20)
+
+    def test_daemon_survives_client_and_stops_cleanly(self):
+        daemon = self.daemon_playing()
+        daemon.send_signal(signal.SIGTERM)
+        self.assert_clean_stop(daemon)
+
+    def test_attached_daemon_stops_with_its_parent(self):
+        daemon = self.daemon_playing("--attached", stdin=subprocess.PIPE)
+        daemon.stdin.close()  # ce que voit le daemon quand l'app quitte ou plante
+        self.assert_clean_stop(daemon)

@@ -19,6 +19,7 @@ class Titles(unittest.TestCase):
             "Dernier tram (2019).mp4": "Dernier tram",
             "[Groupe] Mon film.mkv": "Mon film",
             "2012.mkv": "2012",
+            "Un film; S02E03.mkv": "Un film, S02E03",
             "1917.2019.1080p.mkv": "1917",
             "S01E02.mkv": "S01E02",
         }.items():

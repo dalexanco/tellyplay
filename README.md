@@ -19,6 +19,23 @@ tvcast daemon                 # API sur 127.0.0.1:8421
 
 Si le daemon tourne, la commande lui confie la lecture et rend la main.
 
+## Fenêtre
+
+```sh
+cd ui && pnpm install
+pnpm app        # construit ui/dist/tvcast.app
+pnpm dev        # dans un navigateur, sans dépôt de fichier ni « Ouvrir… »
+```
+
+L'app lance elle-même le daemon (`.venv/bin/tvcast` de ce dépôt : s'il bouge, il faut la reconstruire) et l'arrête en
+quittant. Fermer la fenêtre la masque seulement : la lecture continue, et l'icône du Dock la rouvre.
+Un daemon déjà lancé dans un terminal est réutilisé.
+
+`injectGlobals` est indispensable dans `neutralino.config.json` : sans lui, la page construite par Vite n'a accès à aucune
+fonction native et se croit dans un navigateur.
+
+Pour l'essayer sans vraie TV : `.venv/bin/python -m tests.demo` (voir l'en-tête du fichier pour simuler des incidents).
+
 ## Code
 
 - `media.py` : analyse, verdict, copie convertie, image de repère
@@ -27,6 +44,7 @@ Si le daemon tourne, la commande lui confie la lecture et rend la main.
 - `player.py` : déroulé d'une lecture, relevé de position, nouvel essai, coupures
 - `store.py` : positions, TV choisie, journal (`state.json`)
 - `server.py` : API HTTP locale ; `cli.py` : ligne de commande
+- `ui/` : fenêtre Neutralinojs, en TypeScript sans framework ; `ui/scripts/pack.sh` assemble le `.app`
 
 ## API
 

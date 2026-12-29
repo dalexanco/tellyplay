@@ -74,8 +74,8 @@ def clean_title(path: str) -> str:
         name = re.sub(r"[._]+", " ", name)
     episode = _EPISODE.search(name)
     if episode and episode.start() > 0:
-        return f"{name[: episode.start()].strip(' -')}, S{int(episode[1]):02}E{int(episode[2]):02}"
-    return _CUT.sub("", name).strip(" -") or stem
+        return f"{name[: episode.start()].strip(' -,;')}, S{int(episode[1]):02}E{int(episode[2]):02}"
+    return _CUT.sub("", name).strip(" -,;") or stem
 
 
 def _run_probe(path: str, cfg: Config) -> dict:

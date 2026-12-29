@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "local.tvcast.app",
+  "version": "0.1.0",
+  "defaultMode": "window",
+  "port": 0,
+  "documentRoot": "/build/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "one-time",
+  "dataLocation": "system",
+  "logging": { "enabled": true, "writeToLogFile": false },
+  "nativeAllowList": [
+    "os.showOpenDialog",
+    "os.spawnProcess",
+    "os.updateSpawnedProcess",
+    "window.setMainMenu",
+    "window.hide"
+  ],
+  "modes": {
+    "window": {
+      "title": "tvcast",
+      "width": 860,
+      "height": 600,
+      "minWidth": 520,
+      "minHeight": 460,
+      "center": true,
+      "resizable": true,
+      "enableInspector": false,
+      "emitDropEvents": true,
+      "injectGlobals": true,
+      "exitProcessOnClose": false
+    }
+  },
+  "cli": {
+    "binaryName": "tvcast",
+    "resourcesPath": "/build/",
+    "binaryVersion": "6.11.0"
+  }
+}

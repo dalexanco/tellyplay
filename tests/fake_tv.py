@@ -157,6 +157,7 @@ class FakeTv:
                     self.app, self._session, self._media = data["appId"], self._session + 1, None
                 elif kind == "STOP":
                     self.app = self._media = None
+                    self._become("IDLE")
                 self._send(conn, RECEIVER, self._receiver_status(request))
             elif namespace == MEDIA:
                 self._handle_media(conn, kind, request, data)

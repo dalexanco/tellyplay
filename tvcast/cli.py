@@ -18,7 +18,7 @@ from .tv import Tv, TvError, hms
 USAGE = """tvcast FICHIER [--at HH:MM:SS] [--audio N] [--device IP] [--raw]
        tvcast FICHIER --check     analyse seulement, sans parler à la TV
        tvcast scan                cherche les TV du réseau
-       tvcast daemon              lance le service local"""
+       tvcast daemon              lance le service local, comme le fait l'app"""
 
 
 def parse_time(text: str) -> float:
@@ -126,8 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     cfg = Config()
     try:
-        if argv == ["daemon"]:
-            serve(cfg)
+        if argv in (["daemon"], ["daemon", "--attached"]):
+            serve(cfg, attached=len(argv) == 2)
             return 0
         if argv == ["scan"]:
             return _scan(cfg)
