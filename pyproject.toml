@@ -3,7 +3,7 @@ name = "tvcast"
 version = "0.1.0"
 description = "Lire une vidéo locale sur une TV Google TV, depuis un Mac"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["PyChromecast>=14.1,<15"]
 
 [project.scripts]
 tvcast = "tvcast.cli:main"

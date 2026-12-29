@@ -13,7 +13,7 @@ from pathlib import Path
 
 from tvcast.server import App, make_server
 
-from .base import FAKE, Case, multitrack, plain, subtitled
+from .base import Case, multitrack, plain, subtitled
 
 
 def request(port, method, route, body=None, **headers):
@@ -80,20 +80,20 @@ class Api(Case):
         for headers in ({"Origin": "https://evil.example"}, {"Host": "evil.example"}, {"Sec_Fetch_Site": "cross-site"}):
             with self.subTest(headers):
                 self.assertEqual(request(self.port, "POST", "/play", {"path": plain()}, **headers)[0], 403)
-        self.assertEqual(self.calls("cast"), [])
+        self.assertEqual(self.tv.received, [])
         status, _, headers = request(self.port, "OPTIONS", "/play", Origin="http://127.0.0.1:60100")
         self.assertEqual((status, headers["Access-Control-Allow-Origin"]), (204, "http://127.0.0.1:60100"))
 
 
 class Process(Case):
-    """Le vrai processus, comme launchd ou le terminal le lanceraient, toujours avec le faux catt."""
+    """Le vrai processus, comme launchd ou le terminal le lanceraient, toujours avec la fausse TV."""
 
     def setUp(self):
         super().setUp()
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
-        env = {"TVCAST_CATT": FAKE, "TVCAST_DATA": str(self.dir / "data"), "TVCAST_CACHE": str(self.dir / "cache")}
+        env = {"TVCAST_DATA": str(self.dir / "data"), "TVCAST_CACHE": str(self.dir / "cache")}
         self.env = {**os.environ, **env, "TVCAST_PORT": str(self.port)}
         self.root = Path(__file__).parents[1]
 
@@ -103,14 +103,14 @@ class Process(Case):
             cmd, env=self.env, cwd=self.root, capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL
         )
 
-    def test_cli_check_never_calls_catt(self):
+    def test_cli_check_never_contacts_tv(self):
         out = self.tvcast(multitrack(), "--check")
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("--audio 1  eng", out.stdout)
-        self.assertFalse((self.fake / "calls.jsonl").exists())
+        self.assertEqual(self.tv.received, [])
 
     def test_cli_foreground(self):
-        (self.fake / "scenario").write_text("reject")
+        self.tv.scenario = "reject"
         out = self.tvcast(plain(), "--at", "0:10")
         self.assertEqual(out.returncode, 1)
         self.assertIn("La TV n'a pas pu lire ce fichier", out.stderr)
@@ -134,10 +134,9 @@ class Process(Case):
                 break
             time.sleep(0.05)
         self.assertEqual(playback["phase"], "playing")
-        pid = json.loads((self.fake / "state.json").read_text())["pid"]
+        self.assertEqual(self.tv.downloads, [(206, Path(plain()).stat().st_size)])
         daemon.send_signal(signal.SIGTERM)
         self.assertEqual(daemon.wait(15), 0)
-        with self.assertRaises(ProcessLookupError):
-            os.kill(pid, 0)
+        self.assertEqual(self.tv._state, "IDLE")
         state = json.loads((self.dir / "data/state.json").read_text())
         self.assertGreaterEqual(state["files"][plain()]["position"], 20)

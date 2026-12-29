@@ -8,12 +8,12 @@ import urllib.error
 import urllib.request
 
 from . import media
-from .catt import Catt, CattError, hms
 from .config import HOST, Config
 from .media import MediaError
 from .player import ACTIVE, Player, PlayerError
 from .server import serve
 from .store import Store
+from .tv import Tv, TvError, hms
 
 USAGE = """tvcast FICHIER [--at HH:MM:SS] [--audio N] [--device IP] [--raw]
        tvcast FICHIER --check     analyse seulement, sans parler à la TV
@@ -67,7 +67,7 @@ def _scan(cfg: Config) -> int:
     status = _call(cfg, "POST", "/rescan", {})
     if status is None:
         store = Store(cfg.data_dir)
-        store.set_devices(Catt(cfg.catt).scan())
+        store.set_devices(Tv().scan())
         status = {"devices": store.devices, "device": store.device}
     chosen = (status["device"] or {}).get("ip")
     for d in status["devices"]:
@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     except PlayerError as err:
         hint = " : lance « tvcast scan »" if str(err) == "Aucune TV choisie" else ""
         print(f"{err}{hint}", file=sys.stderr)
-    except (MediaError, CattError) as err:
+    except (MediaError, TvError) as err:
         print(err, getattr(err, "detail", ""), sep="\n", file=sys.stderr)
     except OSError as err:
         print(f"Impossible de démarrer : {err}", file=sys.stderr)

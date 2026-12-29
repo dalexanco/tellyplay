@@ -9,11 +9,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import media
-from .catt import CattError
 from .config import HOST, Config
 from .media import MediaError
 from .player import ACTIVE, Player, PlayerError
 from .store import Store
+from .tv import TvError
 
 _LOCAL = re.compile(r"(127\.0\.0\.1|localhost)(:\d+)?")
 _LOCAL_ORIGIN = re.compile(r"https?://(127\.0\.0\.1|localhost)(:\d+)?")
@@ -106,8 +106,8 @@ class App:
         if not self._scan.acquire(blocking=False):
             raise ApiError(409, "Recherche déjà en cours")
         try:
-            devices = self.player.catt.scan()
-        except (CattError, ValueError, KeyError) as err:
+            devices = self.player.tv.scan()
+        except (TvError, OSError) as err:
             self.store.log("La recherche de TV a échoué", str(err), "error")
             raise ApiError(502, "La recherche de TV a échoué", str(err)) from err
         finally:

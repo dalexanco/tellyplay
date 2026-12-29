@@ -4,14 +4,17 @@ Lire une vidéo locale sur une TV Google TV, depuis un Mac. Le contexte et les d
 
 ## Utilisation
 
-Prérequis : Python 3.11+, `ffmpeg`, `catt`. Aucune dépendance Python.
+Prérequis : Python 3.11+ et `ffmpeg`.
 
 ```sh
-python3 -m tvcast FICHIER --check        # analyse seulement, ne parle pas à la TV
-python3 -m tvcast scan                   # cherche les TV et retient la seule trouvée
-python3 -m tvcast FICHIER                # lit, en proposant de reprendre
-python3 -m tvcast FICHIER --at 12:30 --audio 1
-python3 -m tvcast daemon                 # API sur 127.0.0.1:8421
+python3 -m venv .venv && .venv/bin/pip install -e .
+source .venv/bin/activate
+
+tvcast FICHIER --check        # analyse seulement, ne parle pas à la TV
+tvcast scan                   # cherche les TV et retient la seule trouvée
+tvcast FICHIER                # lit, en proposant de reprendre
+tvcast FICHIER --at 12:30 --audio 1
+tvcast daemon                 # API sur 127.0.0.1:8421
 ```
 
 Si le daemon tourne, la commande lui confie la lecture et rend la main.
@@ -19,8 +22,9 @@ Si le daemon tourne, la commande lui confie la lecture et rend la main.
 ## Code
 
 - `media.py` : analyse, verdict, copie convertie, image de repère
-- `catt.py` : seul module qui parle à la TV
-- `player.py` : déroulé d'une lecture, relevé de position, retry, coupures
+- `tv.py` : seul module qui parle à la TV, avec pychromecast
+- `fileserver.py` : sert le fichier à la TV, le temps d'une lecture
+- `player.py` : déroulé d'une lecture, relevé de position, nouvel essai, coupures
 - `store.py` : positions, TV choisie, journal (`state.json`)
 - `server.py` : API HTTP locale ; `cli.py` : ligne de commande
 
@@ -44,15 +48,19 @@ Phases d'une lecture : `idle`, `analyzing`, `converting`, `starting`, `playing`,
 ## Tests
 
 ```sh
-python3 -m unittest
+.venv/bin/python -m unittest
 ```
 
-Ils fabriquent de vraies petites vidéos avec ffmpeg et remplacent `catt` par `tests/fake_catt.py` : rien ne sort sur le réseau.
+Ils fabriquent de vraies petites vidéos avec ffmpeg et les lisent sur une fausse TV locale (`tests/fake_tv.py`), qui parle
+le vrai protocole Cast. Toute connexion hors de la machine est bloquée.
 
-## Limites connues de catt 0.13.3 (lues dans son code)
+## Pourquoi pas la commande catt
 
-- `catt cast` quitte dès le premier état `IDLE` ou `UNKNOWN`, même passager, ce qui coupe le serveur de fichier.
-- Son serveur ne traite qu'une requête à la fois.
-- Il ignore l'erreur envoyée par la TV quand elle refuse un fichier, d'où la sortie avec le code 0.
+Lu dans le code de catt 0.13.3 :
 
-Les deux premières pourraient expliquer les coupures notées dans le brief. Ce n'est pas vérifié sur la TV.
+- `catt cast` quitte dès le premier état `IDLE` ou `UNKNOWN`, même passager, ce qui coupe le serveur de fichier ;
+- son serveur ne traite qu'une requête à la fois ;
+- il ignore l'erreur envoyée par la TV quand elle refuse un fichier, d'où la sortie avec le code 0.
+
+tvcast utilise donc la même bibliothèque, pychromecast, directement. Que ce soit la cause des coupures notées dans le brief
+reste à confirmer sur la TV.
