@@ -1,3 +1,4 @@
+import logo from "../../icon.svg";
 import { useApp } from "../useTellyplay";
 import { Dot, Segmented } from "./ui";
 
@@ -6,7 +7,14 @@ export function TopBar() {
   const device = status?.device;
   return (
     <header className="flex items-center justify-between gap-3.5 border-b border-line bg-bar px-3.5 py-2.25">
-      <Segmented as="nav" value={tab} options={{ main: "Lecteur", log: "Activité" }} onChange={selectTab} />
+      <div className="flex flex-none items-center gap-3.5">
+        <div className="flex items-center gap-1 font-semibold">
+          {/* The drawing has a margin inside its box, hence an image larger than it looks. */}
+          <img src={logo} alt="" className="size-7.5" />
+          <span>tellyplay</span>
+        </div>
+        <Segmented as="nav" value={tab} options={{ main: "Lecteur", log: "Activité" }} onChange={selectTab} />
+      </div>
       <button
         id="device"
         type="button"

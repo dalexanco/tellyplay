@@ -64,6 +64,7 @@ The interface has no tests: check it with `pnpm check`, then on screen with the 
 
 - `design/icon.svg`: the approved app icon, "Double lumière" (two nested play triangles, Fluent 2 style). This is the source to
   use wherever the icon appears.
-- `ui/icon.svg`: the copy that `ui/scripts/pack.sh` puts in the Mac app. Copy it again from `design/icon.svg` if that one changes.
+- `ui/icon.svg`: the copy that `ui/scripts/pack.sh` puts in the Mac app and that the window's top bar shows. Copy it again from
+  `design/icon.svg` if that one changes.
 - No SVG filter (`filter`, blur) in the icon: `sips`, used by `pack.sh`, ignores them. Shadows are made of stacked outlines.
 - `design/icons/`: the ideas explored and their boards (`planche.html`), kept as an archive, in French and under the former name.
