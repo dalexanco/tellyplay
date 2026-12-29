@@ -1,8 +1,8 @@
 # tvcast
 
 Lit une vidéo locale sur une TV Google TV depuis un Mac : daemon Python (`tvcast/`), fenêtre Neutralinojs en React (`ui/`).
-Le README fait référence pour l'utilisation, les formats acceptés, les choix, le rôle de chaque module et l'API : le lire
-avant de changer un comportement, et le mettre à jour avec le code.
+À lire avant de changer un comportement, et à mettre à jour avec le code : le README pour l'utilisation et les formats acceptés,
+`docs/developpement.md` pour le rôle de chaque module, l'API et les choix.
 
 ## Commandes
 
@@ -47,6 +47,12 @@ L'interface n'a pas de tests : vérifier avec `pnpm check`, puis à l'écran ave
 - Commits conventionnels : `feat:`, `fix:`, `refactor:`, `docs:`…
 - Dépôt destiné à être public : aucune donnée personnelle (chemin de dossier personnel, adresse IP, nom de TV, vrai titre de vidéo),
   y compris dans les exemples et les tests.
+
+## README
+
+- Il s'adresse à qui découvre le projet : les détails techniques vont dans `docs/developpement.md`.
+- `docs/captures/` : chaque écran en clair et en sombre, à refaire si l'interface change. Seulement des films libres, crédités
+  dans le README, et une TV fictive.
 
 ## Icône
 

@@ -1,57 +1,127 @@
+<div align="center">
+
+<img src="design/icon.svg" alt="Icône de tvcast : deux triangles de lecture emboîtés" width="180">
+
 # tvcast
 
-Lire une vidéo locale sur une TV Google TV (Chromecast intégré), depuis un Mac, sans se battre avec les formats ni perdre
-sa place : on dépose un fichier, tvcast prépare une copie compatible si besoin, l'envoie à la TV et retient la position.
+**Dépose une vidéo sur ton Mac, regarde-la sur ta TV.**
+
+Le bon format, la bonne langue, et la lecture reprend là où tu t'étais arrêté.
+
+[Installation](#installation) · [Utilisation](#utilisation) · [Formats](#formats) · [Développement](docs/developpement.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/captures/lecture-sombre.png">
+  <img src="docs/captures/lecture-clair.png" alt="tvcast pendant la lecture d'un film : image, temps restant, barre de position, pause et sauts de 30 secondes" width="760">
+</picture>
+
+</div>
+
+## Pourquoi tvcast
+
+Envoyer un fichier vidéo à une TV Google TV peut échouer sans explication : il suffit de sous-titres intégrés à un MP4.
+tvcast vérifie le fichier avant de l'envoyer et corrige ce qui bloque.
+
+- **Prêt pour la TV** : si besoin, une copie compatible est préparée. L'image n'est pas réencodée et l'original n'est jamais modifié.
+- **Reprise** : la position est gardée, même si la lecture est coupée ou quittée depuis la télécommande.
+- **Choix de la langue** : pour les fichiers qui ont plusieurs pistes audio.
+- **Tout en local** : du Mac à la TV, sans compte ni serveur média.
+- **Fenêtre ou terminal** : une app Mac, et la commande `tvcast`.
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/captures/accueil-sombre.png">
+        <img src="docs/captures/accueil-clair.png" alt="Accueil : zone de dépôt et liste des vidéos à reprendre">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/captures/fichier-sombre.png">
+        <img src="docs/captures/fichier-clair.png" alt="Fichier analysé : corrections prévues et choix de la langue">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Reprendre une vidéo commencée</td>
+    <td align="center">Voir ce qui sera corrigé, choisir la langue</td>
+  </tr>
+</table>
+
+## Installation
+
+Il faut un Mac et une TV Google TV, ou avec Chromecast intégré, sur le même réseau, ainsi que :
+
+- Python 3.11 ou plus récent ;
+- ffmpeg : `brew install ffmpeg` ;
+- pour la fenêtre, Node.js 22.12 ou plus récent et [pnpm](https://pnpm.io/fr/installation).
+
+```sh
+git clone https://github.com/dalexanco/tvcast.git
+cd tvcast
+python3 -m venv .venv
+.venv/bin/pip install -e .
+```
+
+Puis, pour construire l'app Mac :
+
+```sh
+cd ui
+pnpm install
+pnpm app
+open dist/tvcast.app
+```
+
+> [!IMPORTANT]
+> L'app utilise le dossier du dépôt pour fonctionner. Si tu le déplaces, relance `pnpm app`.
 
 ## Utilisation
 
-Prérequis : macOS, Python 3.11+ et `ffmpeg` (`brew install ffmpeg`).
+### Dans la fenêtre
+
+1. Choisis ta TV, en haut à droite.
+2. Dépose une vidéo, ou clique sur « Ouvrir… ».
+3. Clique sur « Lire sur la TV ».
+
+Fermer la fenêtre la masque seulement : le film continue, et l'icône du Dock la rouvre. Quitter l'app arrête le film, position
+gardée.
+
+### Dans le terminal
+
+Depuis le dossier du dépôt :
 
 ```sh
-git clone https://github.com/dalexanco/tvcast.git && cd tvcast
-python3 -m venv .venv && .venv/bin/pip install -e .
 source .venv/bin/activate
 
-tvcast FICHIER --check        # analyse seulement, ne parle pas à la TV
-tvcast scan                   # cherche les TV et retient la seule trouvée
-tvcast FICHIER                # lit, en proposant de reprendre
-tvcast FICHIER --at 12:30 --audio 1
-tvcast daemon                 # API sur 127.0.0.1:8421
+tvcast scan                         # cherche les TV et retient la seule trouvée
+tvcast film.mkv                     # lit, en proposant de reprendre
+tvcast film.mkv --at 12:30          # commence à 12 min 30 s
+tvcast film.mkv --audio 1           # deuxième piste audio
+tvcast film.mkv --check             # analyse seulement, sans parler à la TV
 ```
 
-Si le daemon tourne, la commande lui confie la lecture et rend la main.
-
-## Fenêtre
-
-Prérequis en plus : Node.js 22.12+ et `pnpm`. L'installation ci-dessus doit être faite : la fenêtre utilise `.venv`.
-
-```sh
-cd ui && pnpm install
-pnpm app        # construit ui/dist/tvcast.app
-pnpm dev        # dans un navigateur, sans dépôt de fichier ni « Ouvrir… » ; lancer `tvcast daemon` à côté
-```
-
-L'app lance elle-même le daemon (`.venv/bin/tvcast` de ce dépôt : s'il bouge, il faut la reconstruire) et l'arrête en
-quittant. Fermer la fenêtre la masque seulement : la lecture continue, et l'icône du Dock la rouvre.
-Un daemon déjà lancé dans un terminal est réutilisé.
-
-`injectGlobals` est indispensable dans `neutralino.config.json` : sans lui, la page construite par Vite n'a accès à aucune
-fonction native et se croit dans un navigateur.
-
-Pour l'essayer sans vraie TV : `.venv/bin/python -m tests.demo`, à la place du daemon, puis ouvrir la fenêtre (voir l'en-tête du fichier pour simuler des incidents).
+Si l'app est ouverte, la commande lui confie la lecture et rend la main.
 
 ## Formats
 
-Accepté tel quel : MP4, vidéo H.264 8 bits (4:2:0), audio AAC-LC mono ou stéréo, aucun flux de sous-titres.
+| | Lu tel quel | Corrigé dans une copie | Refusé |
+|---|---|---|---|
+| **Conteneur** | MP4 | MKV, MOV et autres | |
+| **Vidéo** | H.264 8 bits | | HEVC, AV1, 10 bits… |
+| **Audio** | AAC mono ou stéréo | AC3, 5.1… | |
+| **Sous-titres** | aucun | retirés | |
 
-Sinon, une copie est préparée dans `~/Library/Caches/tvcast`, sans jamais toucher à l'original : conteneur MP4, image copiée
-sans réencodage, une piste audio en AAC stéréo, sous-titres retirés. C'est l'équivalent de :
+<details>
+<summary>Comment la copie est préparée, et ce qui a été vérifié sur une TV</summary>
+
+<br>
+
+La copie équivaut à :
 
 ```sh
 ffmpeg -i in.mkv -map 0:V:0 -map 0:a:0 -c:v copy -c:a aac -b:a 192k -ac 2 -sn -movflags +faststart out.mp4
 ```
-
-Une vidéo qui n'est pas en H.264 (HEVC, AV1…) est refusée : tvcast ne réencode pas l'image.
 
 Constaté sur une TV Google TV :
 
@@ -61,59 +131,28 @@ Constaté sur une TV Google TV :
 
 La TV refuse parfois d'ouvrir le lecteur alors qu'elle est bien visible : tvcast essaie trois fois.
 
-## Choix
+</details>
 
-- Pas de serveur média : un fichier à la fois, une TV à la fois.
-- Le daemon est un processus enfant de l'app, sans launchd. Quitter l'app arrête le film, position gardée.
-- Les copies converties restent dans le cache jusqu'à ce qu'on le vide depuis la page Activité.
-- Fenêtre en Neutralinojs : léger, le chemin complet d'un fichier déposé est disponible, pas de Rust ni de Go à installer.
-- Hors périmètre pour l'instant : Windows et Linux, plusieurs TV à la fois, réencodage de l'image, extraction des sous-titres.
+## Où sont mes données
 
-Données : `~/Library/Application Support/tvcast/state.json` (positions, TV choisie, journal).
+Tout reste sur le Mac :
 
-## Code
+- `~/Library/Caches/tvcast` : les copies, à vider depuis la page Activité ;
+- `~/Library/Application Support/tvcast` : les positions, la TV choisie et le journal.
 
-- `media.py` : analyse, verdict, copie convertie, image de repère
-- `tv.py` : seul module qui parle à la TV, avec pychromecast
-- `fileserver.py` : sert le fichier à la TV, le temps d'une lecture
-- `player.py` : déroulé d'une lecture, relevé de position, nouvel essai, coupures
-- `store.py` : positions, TV choisie, journal (`state.json`)
-- `server.py` : API HTTP locale ; `cli.py` : ligne de commande
-- `ui/` : fenêtre Neutralinojs, en React et Tailwind CSS (couleurs dans `ui/src/style.css`) ; `ui/scripts/pack.sh` assemble le `.app`
+## Limites
 
-## API
+Une TV à la fois, sur Mac seulement. Pas de réencodage de l'image, et les sous-titres ne sont pas affichés.
 
-| Route | Rôle |
-|---|---|
-| `GET /status` | outils, TV, lecture en cours |
-| `GET /recents`, `DELETE /recents` {path} | vidéos commencées |
-| `GET /frame?path=&at=` | image à la position de reprise |
-| `POST /analyze` {path, audio} | verdict et corrections |
-| `POST /play` {path, device, at, audio, convert} | sans `at`, reprend à la dernière position |
-| `POST /control` {action, value} | `pause`, `resume`, `stop`, `seek` (absolu), `skip` (relatif) |
-| `POST /device` {ip}, `POST /rescan` | choix et recherche de TV |
-| `GET /events?since=` | journal |
-| `GET /cache`, `DELETE /cache` | copies converties |
+## Contribuer
 
-Phases d'une lecture : `idle`, `analyzing`, `converting`, `starting`, `playing`, `paused`, puis `finished`, `stopped`,
-`cut`, `rejected` ou `error`. Les requêtes venant d'un site web sont refusées.
+Un problème ou une idée : ouvre une [issue](../../issues), avec le journal de la page Activité si une lecture échoue. Relis-le
+avant : il contient des noms de fichiers et l'adresse de ta TV. Le code, l'API et les tests sont décrits dans
+[docs/developpement.md](docs/developpement.md).
 
-## Tests
+## Crédits
 
-```sh
-.venv/bin/python -m unittest
-```
-
-Ils fabriquent de vraies petites vidéos avec ffmpeg et les lisent sur une fausse TV locale (`tests/fake_tv.py`), qui parle
-le vrai protocole Cast. Toute connexion hors de la machine est bloquée.
-
-## Pourquoi pas la commande catt
-
-Lu dans le code de catt 0.13.3 :
-
-- `catt cast` quitte dès le premier état `IDLE` ou `UNKNOWN`, même passager, ce qui coupe le serveur de fichier ;
-- son serveur ne traite qu'une requête à la fois ;
-- il ignore l'erreur envoyée par la TV quand elle refuse un fichier, d'où la sortie avec le code 0.
-
-tvcast utilise donc la même bibliothèque, pychromecast, directement. Avec catt, des lectures se coupaient sans erreur ; que ce
-soit bien la cause reste à confirmer sur une vraie TV.
+tvcast s'appuie sur [PyChromecast](https://github.com/home-assistant-libs/pychromecast), [FFmpeg](https://ffmpeg.org) et
+[Neutralinojs](https://neutralino.js.org). Les captures montrent [Sintel](https://durian.blender.org) et
+[Big Buck Bunny](https://peach.blender.org), © Blender Foundation, sous licence
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
