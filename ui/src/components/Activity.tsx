@@ -3,7 +3,7 @@ import type { LogEvent } from "../api";
 import { size } from "../format";
 import { ownsDaemon } from "../native";
 import { isActive } from "../state";
-import { useApp } from "../useTvcast";
+import { useApp } from "../useTellyplay";
 import { Button, Row, Segmented } from "./ui";
 
 export function Activity() {

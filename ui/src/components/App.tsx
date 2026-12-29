@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fileName } from "../format";
 import { isBusy, isLive } from "../state";
-import { Tvcast, useApp, useTvcast } from "../useTvcast";
+import { Tellyplay, useApp, useTellyplay } from "../useTellyplay";
 import { Activity } from "./Activity";
 import { DeviceMenu } from "./DeviceMenu";
 import { FileScreen } from "./FileScreen";
@@ -15,10 +15,10 @@ import { TopBar } from "./TopBar";
 import { Alert, Button } from "./ui";
 
 export function App() {
-  const app = useTvcast();
+  const app = useTellyplay();
   const dropping = useDropping();
   return (
-    <Tvcast value={app}>
+    <Tellyplay value={app}>
       <KeepFocus>
         <div className={`flex h-full flex-col ${dropping ? "shadow-[inset_0_0_0_4px_var(--color-accent)]" : ""}`}>
           <TopBar />
@@ -29,7 +29,7 @@ export function App() {
           <Footer />
         </div>
       </KeepFocus>
-    </Tvcast>
+    </Tellyplay>
   );
 }
 

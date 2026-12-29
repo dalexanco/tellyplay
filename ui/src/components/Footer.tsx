@@ -1,6 +1,6 @@
 import { clock } from "../format";
 import { isLive } from "../state";
-import { useApp, usePosition } from "../useTvcast";
+import { useApp, usePosition } from "../useTellyplay";
 import { Button, Dot } from "./ui";
 
 export function Footer() {

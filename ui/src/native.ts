@@ -31,9 +31,9 @@ export function start(onFiles: (paths: string[]) => void, onOpen: () => void, on
   window.addEventListener("ready", () => {
     // Sans menu, macOS n'offre ni ⌘Q ni ⌘C.
     void win.setMainMenu([
-      { id: "app", text: "tvcast", menuItems: [
-        { id: "hide", text: "Masquer tvcast", action: "hide:", shortcut: "h" },
-        { id: "quit", text: "Quitter tvcast", action: "terminate:", shortcut: "q" },
+      { id: "app", text: "tellyplay", menuItems: [
+        { id: "hide", text: "Masquer tellyplay", action: "hide:", shortcut: "h" },
+        { id: "quit", text: "Quitter tellyplay", action: "terminate:", shortcut: "q" },
       ] },
       { id: "file", text: "Fichier", menuItems: [
         { id: "open", text: "Ouvrir…", shortcut: "o" },
@@ -87,7 +87,7 @@ export const ownsDaemon = () => daemon !== null;
 export async function startDaemon(): Promise<void> {
   if (!native || daemon !== null) return;
   let exited = false;
-  const id = await spawn(`exec ${quote(__TVCAST__)} daemon --attached`, () => {}, () => {
+  const id = await spawn(`exec ${quote(__TELLYPLAY__)} daemon --attached`, () => {}, () => {
     exited = true;
     daemon = null;
     daemonExit();
@@ -113,7 +113,7 @@ export interface Diagnosis {
 /** Ne fait que regarder. Sans l'app, on ne peut rien savoir du Mac : null. */
 export async function diagnose(): Promise<Diagnosis | null> {
   if (!native) return null;
-  const args = [setupScript, "tvcast-setup", __REPO__, __TVCAST__].map(quote).join(" ");
+  const args = [setupScript, "tellyplay-setup", __REPO__, __TELLYPLAY__].map(quote).join(" ");
   let output = "";
   await new Promise<void>((done, fail) => {
     spawn(`exec /bin/sh -c ${args}`, (text) => (output += text), () => done()).catch(fail);

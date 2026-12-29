@@ -20,7 +20,7 @@ try:
     from .server import serve
     from .tv import Tv, TvError, hms
 except ModuleNotFoundError as err:
-    if (err.name or "").startswith("tvcast"):
+    if (err.name or "").startswith("tellyplay"):
         raise
     repo = shlex.quote(str(Path(__file__).resolve().parents[1]))
     sys.exit(
@@ -28,10 +28,10 @@ except ModuleNotFoundError as err:
         f"  {shlex.quote(sys.executable)} -m pip install -e {repo}"
     )
 
-USAGE = """tvcast FICHIER [--at HH:MM:SS] [--audio N] [--device IP] [--raw]
-       tvcast FICHIER --check     analyse seulement, sans parler à la TV
-       tvcast scan                cherche les TV du réseau
-       tvcast daemon              lance le service local, comme le fait l'app"""
+USAGE = """tellyplay FICHIER [--at HH:MM:SS] [--audio N] [--device IP] [--raw]
+       tellyplay FICHIER --check     analyse seulement, sans parler à la TV
+       tellyplay scan                cherche les TV du réseau
+       tellyplay daemon              lance le service local, comme le fait l'app"""
 
 
 def parse_time(text: str) -> float:
@@ -151,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         if argv == ["scan"]:
             return _scan(cfg)
 
-        parser = argparse.ArgumentParser(prog="tvcast", usage=USAGE)
+        parser = argparse.ArgumentParser(prog="tellyplay", usage=USAGE)
         parser.add_argument("file")
         parser.add_argument("--at", type=parse_time)
         parser.add_argument("--audio", type=int)
@@ -180,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
         player.play(path, args.device, at, args.audio, not args.raw)
         return _foreground(player)
     except PlayerError as err:
-        hint = " : lance « tvcast scan »" if str(err) == "Aucune TV choisie" else ""
+        hint = " : lance « tellyplay scan »" if str(err) == "Aucune TV choisie" else ""
         print(f"{err}{hint}", file=sys.stderr)
     except (MediaError, TvError) as err:
         print(err, getattr(err, "detail", ""), sep="\n", file=sys.stderr)

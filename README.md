@@ -1,22 +1,22 @@
-# tvcast
+# tellyplay
 
 Lire une vidéo locale sur une TV Google TV (Chromecast intégré), depuis un Mac, sans se battre avec les formats ni perdre
-sa place : on dépose un fichier, tvcast prépare une copie compatible si besoin, l'envoie à la TV et retient la position.
+sa place : on dépose un fichier, tellyplay prépare une copie compatible si besoin, l'envoie à la TV et retient la position.
 
 ## Utilisation
 
 Prérequis : macOS, Python 3.11+ et `ffmpeg` (`brew install ffmpeg`).
 
 ```sh
-git clone https://github.com/dalexanco/tvcast.git && cd tvcast
+git clone https://github.com/dalexanco/tellyplay.git && cd tellyplay
 python3 -m venv .venv && .venv/bin/pip install -e .
 source .venv/bin/activate
 
-tvcast FICHIER --check        # analyse seulement, ne parle pas à la TV
-tvcast scan                   # cherche les TV et retient la seule trouvée
-tvcast FICHIER                # lit, en proposant de reprendre
-tvcast FICHIER --at 12:30 --audio 1
-tvcast daemon                 # API sur 127.0.0.1:8421
+tellyplay FICHIER --check        # analyse seulement, ne parle pas à la TV
+tellyplay scan                   # cherche les TV et retient la seule trouvée
+tellyplay FICHIER                # lit, en proposant de reprendre
+tellyplay FICHIER --at 12:30 --audio 1
+tellyplay daemon                 # API sur 127.0.0.1:8421
 ```
 
 Si le daemon tourne, la commande lui confie la lecture et rend la main.
@@ -27,11 +27,11 @@ Prérequis en plus : Node.js 22.12+ et `pnpm`. L'installation ci-dessus doit êt
 
 ```sh
 cd ui && pnpm install
-pnpm app        # construit ui/dist/tvcast.app
-pnpm dev        # dans un navigateur, sans dépôt de fichier ni « Ouvrir… » ; lancer `tvcast daemon` à côté
+pnpm app        # construit ui/dist/tellyplay.app
+pnpm dev        # dans un navigateur, sans dépôt de fichier ni « Ouvrir… » ; lancer `tellyplay daemon` à côté
 ```
 
-L'app lance elle-même le daemon (`.venv/bin/tvcast` de ce dépôt : s'il bouge, il faut la reconstruire) et l'arrête en
+L'app lance elle-même le daemon (`.venv/bin/tellyplay` de ce dépôt : s'il bouge, il faut la reconstruire) et l'arrête en
 quittant. Fermer la fenêtre la masque seulement : la lecture continue, et l'icône du Dock la rouvre.
 Un daemon déjà lancé dans un terminal est réutilisé.
 
@@ -39,9 +39,9 @@ Un daemon déjà lancé dans un terminal est réutilisé.
 fonction native et se croit dans un navigateur.
 
 S'il manque ffmpeg, Homebrew, Python ou le `.venv`, un assistant s'affiche au démarrage : il montre la commande à lancer et
-ne l'exécute que sur un clic. Le daemon installe ffmpeg (`tvcast/installer.py`) ; ce qui empêche le daemon de démarrer est
+ne l'exécute que sur un clic. Le daemon installe ffmpeg (`tellyplay/installer.py`) ; ce qui empêche le daemon de démarrer est
 trouvé par `ui/src/setup.sh` et réparé par l'app. Pour simuler une absence : `PATH=/usr/bin:/bin` et
-`TVCAST_EXTRA_PATH=/un/dossier/vide`.
+`TELLYPLAY_EXTRA_PATH=/un/dossier/vide`.
 
 Pour l'essayer sans vraie TV : `.venv/bin/python -m tests.demo`, à la place du daemon, puis ouvrir la fenêtre (voir l'en-tête du fichier pour simuler des incidents).
 
@@ -49,14 +49,14 @@ Pour l'essayer sans vraie TV : `.venv/bin/python -m tests.demo`, à la place du 
 
 Accepté tel quel : MP4, vidéo H.264 8 bits (4:2:0), audio AAC-LC mono ou stéréo, aucun flux de sous-titres.
 
-Sinon, une copie est préparée dans `~/Library/Caches/tvcast`, sans jamais toucher à l'original : conteneur MP4, image copiée
+Sinon, une copie est préparée dans `~/Library/Caches/tellyplay`, sans jamais toucher à l'original : conteneur MP4, image copiée
 sans réencodage, une piste audio en AAC stéréo, sous-titres retirés. C'est l'équivalent de :
 
 ```sh
 ffmpeg -i in.mkv -map 0:V:0 -map 0:a:0 -c:v copy -c:a aac -b:a 192k -ac 2 -sn -movflags +faststart out.mp4
 ```
 
-Une vidéo qui n'est pas en H.264 (HEVC, AV1…) est refusée : tvcast ne réencode pas l'image.
+Une vidéo qui n'est pas en H.264 (HEVC, AV1…) est refusée : tellyplay ne réencode pas l'image.
 
 Constaté sur une TV Google TV :
 
@@ -64,7 +64,7 @@ Constaté sur une TV Google TV :
 - un MP4 avec des sous-titres `mov_text` n'est pas lu, le même fichier sans eux l'est ;
 - jamais testés seuls : AAC 5.1, AC3 dans un MP4, MKV envoyé directement, HEVC et 10 bits.
 
-La TV refuse parfois d'ouvrir le lecteur alors qu'elle est bien visible : tvcast essaie trois fois.
+La TV refuse parfois d'ouvrir le lecteur alors qu'elle est bien visible : tellyplay essaie trois fois.
 
 ## Choix
 
@@ -74,7 +74,7 @@ La TV refuse parfois d'ouvrir le lecteur alors qu'elle est bien visible : tvcast
 - Fenêtre en Neutralinojs : léger, le chemin complet d'un fichier déposé est disponible, pas de Rust ni de Go à installer.
 - Hors périmètre pour l'instant : Windows et Linux, plusieurs TV à la fois, réencodage de l'image, extraction des sous-titres.
 
-Données : `~/Library/Application Support/tvcast/state.json` (positions, TV choisie, journal).
+Données : `~/Library/Application Support/tellyplay/state.json` (positions, TV choisie, journal).
 
 ## Code
 
@@ -121,5 +121,5 @@ Lu dans le code de catt 0.13.3 :
 - son serveur ne traite qu'une requête à la fois ;
 - il ignore l'erreur envoyée par la TV quand elle refuse un fichier, d'où la sortie avec le code 0.
 
-tvcast utilise donc la même bibliothèque, pychromecast, directement. Avec catt, des lectures se coupaient sans erreur ; que ce
+tellyplay utilise donc la même bibliothèque, pychromecast, directement. Avec catt, des lectures se coupaient sans erreur ; que ce
 soit bien la cause reste à confirmer sur une vraie TV.

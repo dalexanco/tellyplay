@@ -13,10 +13,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tvcast.config import Config
-from tvcast.installer import Installer, InstallError, advice
-from tvcast.server import App, make_server
-from tvcast.store import Store
+from tellyplay.config import Config
+from tellyplay.installer import Installer, InstallError, advice
+from tellyplay.server import App, make_server
+from tellyplay.store import Store
 
 from .test_server import request
 
@@ -29,13 +29,13 @@ class Sandbox(unittest.TestCase):
     """Un Mac sans rien : seul `self.bin` peut contenir des outils."""
 
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp(prefix="tvcast-setup-")).resolve()
+        self.dir = Path(tempfile.mkdtemp(prefix="tellyplay-setup-")).resolve()
         self.addCleanup(shutil.rmtree, self.dir, True)
         self.bin = self.dir / "bin"
         self.bin.mkdir()
-        env = {k: v for k, v in os.environ.items() if not k.startswith("TVCAST_")}
-        env |= {"PATH": SYSTEM, "TVCAST_EXTRA_PATH": str(self.bin), "TVCAST_DATA": str(self.dir / "data")}
-        env |= {"TVCAST_CACHE": str(self.dir / "cache"), "TVCAST_PORT": "1"}  # port 1 : aucun daemon
+        env = {k: v for k, v in os.environ.items() if not k.startswith("TELLYPLAY_")}
+        env |= {"PATH": SYSTEM, "TELLYPLAY_EXTRA_PATH": str(self.bin), "TELLYPLAY_DATA": str(self.dir / "data")}
+        env |= {"TELLYPLAY_CACHE": str(self.dir / "cache"), "TELLYPLAY_PORT": "1"}  # port 1 : aucun daemon
         patch = mock.patch.dict(os.environ, env, clear=True)
         patch.start()
         self.addCleanup(patch.stop)
@@ -179,24 +179,24 @@ class Route(Sandbox):
 
 
 class CommandLine(Sandbox):
-    def tvcast(self, *args, **env):
-        cmd = [sys.executable, "-m", "tvcast", *args]
+    def tellyplay(self, *args, **env):
+        cmd = [sys.executable, "-m", "tellyplay", *args]
         return subprocess.run(cmd, cwd=ROOT, env={**os.environ, **env}, capture_output=True, text=True, timeout=30)
 
     def test_missing_tools(self):
-        out = self.tvcast("film.mkv", "--check")
+        out = self.tellyplay("film.mkv", "--check")
         self.assertEqual(out.returncode, 1)
         self.assertIn("ffmpeg et ffprobe sont introuvables", out.stderr)
         self.assertIn("https://brew.sh", out.stderr)
         self.brew()
-        self.assertIn("brew install ffmpeg", self.tvcast("film.mkv").stderr)
+        self.assertIn("brew install ffmpeg", self.tellyplay("film.mkv").stderr)
         self.assertEqual(self.calls(), [])  # jamais d'installation automatique
 
     def test_missing_python_module(self):
         fake = self.dir / "modules/pychromecast"
         fake.mkdir(parents=True)
         (fake / "__init__.py").write_text("raise ModuleNotFoundError(\"No module\", name='pychromecast')")
-        out = self.tvcast("--help", PYTHONPATH=str(fake.parent))
+        out = self.tellyplay("--help", PYTHONPATH=str(fake.parent))
         self.assertEqual(out.returncode, 1)
         self.assertIn("-m pip install -e", out.stderr)
         self.assertNotIn("Traceback", out.stderr)
@@ -213,18 +213,18 @@ class Diagnosis(Sandbox):
         self.venv = self.repo / ".venv"
 
     def diagnose(self, binary: str = "") -> dict:
-        cmd = ["/bin/sh", "-c", SETUP.read_text(), "tvcast-setup", str(self.repo), binary or f"{self.venv}/bin/tvcast"]
+        cmd = ["/bin/sh", "-c", SETUP.read_text(), "tellyplay-setup", str(self.repo), binary or f"{self.venv}/bin/tellyplay"]
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=20, check=True)
         self.assertEqual(out.stderr, "")
         return dict(line.split("=", 1) for line in out.stdout.splitlines())
 
     def fake_python(self, version_ok: bool = True) -> None:
-        """Un python3 qui sait seulement créer un .venv dont pip « installe » une commande tvcast."""
+        """Un python3 qui sait seulement créer un .venv dont pip « installe » une commande tellyplay."""
         inner = self.dir / "inner"
         inner.write_text(
             '#!/bin/sh\n[ "$1" = -c ] && exit 0\n[ "$3" = --version ] && exit 0\n'
             f'echo "$@" >> "{self.dir}/calls"\n'
-            'here=$(dirname "$0"); printf "#!/bin/sh\\n" > "$here/tvcast"; chmod +x "$here/tvcast"\n'
+            'here=$(dirname "$0"); printf "#!/bin/sh\\n" > "$here/tellyplay"; chmod +x "$here/tellyplay"\n'
         )
         inner.chmod(0o755)
         self.tool(
@@ -257,7 +257,7 @@ class Diagnosis(Sandbox):
     def test_missing_dependency_keeps_the_environment(self):
         self.fake_python()
         subprocess.run(self.diagnose()["command"], shell=True, check=True)
-        self.venv.joinpath("bin/tvcast").write_text("#!/bin/sh\nexit 1\n")
+        self.venv.joinpath("bin/tellyplay").write_text("#!/bin/sh\nexit 1\n")
         found = self.diagnose()
         command = found["command"]
         self.assertEqual(found["rebuild"], "")
@@ -277,7 +277,7 @@ class Diagnosis(Sandbox):
     def test_moved_repository_and_custom_command(self):
         (self.repo / "pyproject.toml").unlink()
         self.assertEqual((self.diagnose()["problem"], self.diagnose()["command"]), ("repo", ""))
-        found = self.diagnose("/absent/bin/tvcast")
+        found = self.diagnose("/absent/bin/tellyplay")
         self.assertEqual((found["problem"], found["command"]), ("custom", ""))
 
     def test_reports_ffmpeg(self):

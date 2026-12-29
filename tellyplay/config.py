@@ -12,10 +12,10 @@ FORMULA = "ffmpeg"  # la formule Homebrew qui fournit les deux
 
 def _tool(name: str) -> str:
     """launchd ne connaît pas /opt/homebrew/bin : on l'ajoute."""
-    override = os.environ.get(f"TVCAST_{name.upper()}")
+    override = os.environ.get(f"TELLYPLAY_{name.upper()}")
     if override:
         return override
-    extra = os.environ.get("TVCAST_EXTRA_PATH", "/opt/homebrew/bin:/usr/local/bin")
+    extra = os.environ.get("TELLYPLAY_EXTRA_PATH", "/opt/homebrew/bin:/usr/local/bin")
     path = os.pathsep.join([os.environ.get("PATH", ""), extra])
     return shutil.which(name, path=path) or name
 
@@ -26,9 +26,9 @@ def _dir(var: str, default: str) -> Path:
 
 @dataclass
 class Config:
-    data_dir: Path = field(default_factory=lambda: _dir("TVCAST_DATA", "Library/Application Support/tvcast"))
-    cache_dir: Path = field(default_factory=lambda: _dir("TVCAST_CACHE", "Library/Caches/tvcast"))
-    port: int = field(default_factory=lambda: int(os.environ.get("TVCAST_PORT", "8421")))
+    data_dir: Path = field(default_factory=lambda: _dir("TELLYPLAY_DATA", "Library/Application Support/tellyplay"))
+    cache_dir: Path = field(default_factory=lambda: _dir("TELLYPLAY_CACHE", "Library/Caches/tellyplay"))
+    port: int = field(default_factory=lambda: int(os.environ.get("TELLYPLAY_PORT", "8421")))
     poll_seconds: float = 5.0  # enregistrement de la position
     start_attempts: int = 3  # la TV refuse parfois d'ouvrir le lecteur
     retry_seconds: float = 2.0

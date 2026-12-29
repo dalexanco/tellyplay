@@ -1,16 +1,16 @@
 [project]
-name = "tvcast"
+name = "tellyplay"
 version = "0.1.0"
 description = "Lire une vidéo locale sur une TV Google TV, depuis un Mac"
 requires-python = ">=3.11"
 dependencies = ["PyChromecast>=14.1,<15"]
 
 [project.scripts]
-tvcast = "tvcast.cli:main"
+tellyplay = "tellyplay.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["tvcast"]
+packages = ["tellyplay"]

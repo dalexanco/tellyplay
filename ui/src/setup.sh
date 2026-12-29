@@ -1,11 +1,11 @@
 # Ce qu'il faut pour que le daemon démarre, et la commande qui règle le premier manque.
-# Arguments : le dossier du dépôt, la commande tvcast que lance l'app.
+# Arguments : le dossier du dépôt, la commande tellyplay que lance l'app.
 # N'installe rien et n'écrit rien : l'app affiche `command`, puis la lance telle quelle si on le demande.
 # Passé à /bin/sh par l'app (ui/src/native.ts), testé par tests/test_setup.py.
 repo=${1%/}
 bin=$2
 venv=$repo/.venv
-search=$PATH:${TVCAST_EXTRA_PATH-/opt/homebrew/bin:/usr/local/bin}
+search=$PATH:${TELLYPLAY_EXTRA_PATH-/opt/homebrew/bin:/usr/local/bin}
 
 find_tool() (
   IFS=:
@@ -39,8 +39,8 @@ brew=$(find_tool brew)
 python=$(find_python)
 problem= command= rebuild=
 
-if [ "$bin" != "$venv/bin/tvcast" ]; then
-  # Commande choisie à la main (TVCAST_BIN) : on ne touche pas à un environnement inconnu.
+if [ "$bin" != "$venv/bin/tellyplay" ]; then
+  # Commande choisie à la main (TELLYPLAY_BIN) : on ne touche pas à un environnement inconnu.
   "$bin" --help >/dev/null 2>&1 || problem=custom
 elif [ ! -f "$repo/pyproject.toml" ]; then
   problem=repo

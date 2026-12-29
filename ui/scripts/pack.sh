@@ -1,5 +1,5 @@
 #!/bin/bash
-# Assemble tvcast.app. `neu build --macos-bundle` se contente de renommer le binaire en .app :
+# Assemble tellyplay.app. `neu build --macos-bundle` se contente de renommer le binaire en .app :
 # il manque alors Info.plist, l'icône et la signature.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,10 +11,10 @@ binary="mac_$arch"
 rm -rf dist
 pnpm exec neu build --embed-resources
 
-app="dist/tvcast.app"
+app="dist/tellyplay.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "dist/tvcast/tvcast-$binary" "$app/Contents/MacOS/tvcast"
-chmod +x "$app/Contents/MacOS/tvcast"
+cp "dist/tellyplay/tellyplay-$binary" "$app/Contents/MacOS/tellyplay"
+chmod +x "$app/Contents/MacOS/tellyplay"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -31,9 +31,9 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>tvcast</string>
-  <key>CFBundleIdentifier</key><string>local.tvcast.app</string>
-  <key>CFBundleExecutable</key><string>tvcast</string>
+  <key>CFBundleName</key><string>tellyplay</string>
+  <key>CFBundleIdentifier</key><string>local.tellyplay.app</string>
+  <key>CFBundleExecutable</key><string>tellyplay</string>
   <key>CFBundleIconFile</key><string>app</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleDevelopmentRegion</key><string>fr</string>

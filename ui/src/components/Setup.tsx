@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Install } from "../api";
 import { BREW_SITE, openBrewSite } from "../native";
 import type { Need } from "../useSetup";
-import { useApp } from "../useTvcast";
+import { useApp } from "../useTellyplay";
 import { Button, Row, Verdict } from "./ui";
 
 /** Ce qui manque, à quoi ça sert, comment l'installer. La suite s'affiche seule dès que c'est réglé. */
@@ -13,7 +13,7 @@ export function Setup() {
     return online ? (
       <section className="grid justify-items-start gap-3.25" role="status">
         <Title>Tout est prêt</Title>
-        <Verdict tone="good">tvcast a trouvé tout ce qu'il lui faut.</Verdict>
+        <Verdict tone="good">tellyplay a trouvé tout ce qu'il lui faut.</Verdict>
         <Button id="b-setup" kind="main" onClick={close}>Continuer</Button>
       </section>
     ) : <p className="text-soft" role="status">Démarrage…</p>;
@@ -41,8 +41,8 @@ function useSteps(): Step[] {
   const { online, setup: { need, missing, diagnosis } } = useApp();
   const tools = online ? !missing.length : !!diagnosis?.ffmpeg && !!diagnosis.ffprobe;
   const steps: (Omit<Step, "state"> & { ok: boolean })[] = [
-    { title: "Python 3.11 ou plus récent", purpose: "Fait tourner tvcast.", ok: !!online || !!diagnosis?.python, needs: ["python"] },
-    { title: "Le daemon de tvcast", purpose: "Lit les vidéos et parle à la TV, avec la bibliothèque PyChromecast.", ok: !!online, needs: ["venv", "repo", "custom"] },
+    { title: "Python 3.11 ou plus récent", purpose: "Fait tourner tellyplay.", ok: !!online || !!diagnosis?.python, needs: ["python"] },
+    { title: "Le daemon de tellyplay", purpose: "Lit les vidéos et parle à la TV, avec la bibliothèque PyChromecast.", ok: !!online, needs: ["venv", "repo", "custom"] },
     { title: "ffmpeg et ffprobe", purpose: "Analysent chaque vidéo et préparent une copie que la TV sait lire.", ok: tools, needs: ["ffmpeg"] },
   ];
   // Homebrew n'est pas nécessaire en soi : on n'en parle que s'il manque pour installer le reste.
@@ -75,17 +75,17 @@ function StepLine({ step }: { step: Step }) {
 const ADVICE: Partial<Record<Need, string>> = {
   ffmpeg: "Homebrew va les télécharger et les installer. Cela prend quelques minutes.",
   python: "Homebrew va le télécharger et l'installer. Cela prend quelques minutes.",
-  venv: "Il se trouve dans le dossier .venv de tvcast, absent ou incomplet. Cette commande le prépare, en téléchargeant PyChromecast.",
+  venv: "Il se trouve dans le dossier .venv de tellyplay, absent ou incomplet. Cette commande le prépare, en téléchargeant PyChromecast.",
 };
 
 function Fix() {
   const { need, install, diagnosis, run, cancel } = useApp().setup;
   if (need === "brew") return <BrewHelp />;
   if (need === "repo") {
-    return <p>Le dossier de tvcast n'est plus à sa place : <Path>{__REPO__}</Path>. Remets-le là, ou reconstruis l'app depuis son nouveau dossier avec <Path>pnpm app</Path>.</p>;
+    return <p>Le dossier de tellyplay n'est plus à sa place : <Path>{__REPO__}</Path>. Remets-le là, ou reconstruis l'app depuis son nouveau dossier avec <Path>pnpm app</Path>.</p>;
   }
   if (need === "custom") {
-    return <p>L'app a été construite pour lancer <Path>{__TVCAST__}</Path>, qui ne fonctionne pas. Répare cette commande, ou reconstruis l'app sans <Path>TVCAST_BIN</Path>.</p>;
+    return <p>L'app a été construite pour lancer <Path>{__TELLYPLAY__}</Path>, qui ne fonctionne pas. Répare cette commande, ou reconstruis l'app sans <Path>TELLYPLAY_BIN</Path>.</p>;
   }
   const running = install.state === "running";
   const failed = install.state === "failed";
