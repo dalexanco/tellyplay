@@ -13,7 +13,7 @@ export function TopBar() {
           <img src={logo} alt="" className="size-7.5" />
           <span>tellyplay</span>
         </div>
-        <Segmented as="nav" value={tab} options={{ main: "Lecteur", log: "Activité" }} onChange={selectTab} />
+        <Segmented as="nav" value={tab} options={{ main: "Player", log: "Activity" }} onChange={selectTab} />
       </div>
       <button
         id="device"
@@ -24,7 +24,7 @@ export function TopBar() {
         className="flex min-h-8.5 items-center gap-2 rounded-[9px] border border-line bg-win px-2.75 text-[14px] font-medium not-disabled:hover:bg-tint disabled:opacity-45"
       >
         <Dot on={!!device} />
-        <span className="truncate">{device ? device.name : "Choisir une TV"}</span>
+        <span className="truncate">{device ? device.name : "Choose a TV"}</span>
         <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true" className="flex-none fill-none stroke-current stroke-[1.8]">
           <path d="m1 1 4 4 4-4" />
         </svg>

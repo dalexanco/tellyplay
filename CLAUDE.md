@@ -49,7 +49,7 @@ The interface has no tests: check it with `pnpm check`, then on screen with the 
 
 ## Conventions
 
-- Documentation, comments and commit messages in English, text shown to users in French: see `.claude/rules/english-docs.md`.
+- Everything is in English, documentation and text shown to users alike: see `.claude/rules/english-docs.md`.
 - Conventional commits: `feat:`, `fix:`, `refactor:`, `docs:`…
 - The repository is meant to be public: no personal data (home folder path, IP address, TV name, title of a video someone owns),
   including in examples and tests.

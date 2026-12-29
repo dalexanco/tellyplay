@@ -9,29 +9,29 @@ export function Preparing() {
   return (
     <Stage path={path} at={frame.path === path ? frame.at : 0} title={p.title ?? ""} sub={fileName(path)}>
       <Step playback={p} />
-      <Row><Button id="b-stop" onClick={stop}>Annuler</Button></Row>
+      <Row><Button id="b-stop" onClick={stop}>Cancel</Button></Row>
     </Stage>
   );
 }
 
 function Step({ playback: p }: { playback: Playback }) {
-  if (p.phase === "analyzing") return <Verdict>Analyse du fichier…</Verdict>;
+  if (p.phase === "analyzing") return <Verdict>Analyzing the file…</Verdict>;
   if (p.phase === "converting") {
     const percent = Math.round((p.progress ?? 0) * 100);
     return (
       <>
-        <Verdict>Préparation de la copie</Verdict>
+        <Verdict>Preparing the copy</Verdict>
         <div className="w-full">
           <Progress percent={percent} className="mb-1.75 h-2.25 rounded-[5px]" />
-          <span className="text-[13.5px] text-soft">{percent < 99 ? `${percent} %, la lecture démarre ensuite toute seule` : "Encore quelques secondes, le fichier est finalisé…"}</span>
+          <span className="text-[13.5px] text-soft">{percent < 99 ? `${percent}%, playback then starts on its own` : "A few more seconds, the file is being finalized…"}</span>
         </div>
       </>
     );
   }
   return (
     <>
-      <Verdict>Ouverture sur {p.device?.name ?? "la TV"}…</Verdict>
-      {(p.attempt ?? 1) > 1 && <p className="text-soft">La TV a refusé, essai {p.attempt} sur 3.</p>}
+      <Verdict>Opening on {p.device?.name ?? "the TV"}…</Verdict>
+      {(p.attempt ?? 1) > 1 && <p className="text-soft">The TV refused, attempt {p.attempt} of 3.</p>}
     </>
   );
 }

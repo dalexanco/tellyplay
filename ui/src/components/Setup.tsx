@@ -12,17 +12,17 @@ export function Setup() {
   if (!need) {
     return online ? (
       <section className="grid justify-items-start gap-3.25" role="status">
-        <Title>Tout est prêt</Title>
-        <Verdict tone="good">tellyplay a trouvé tout ce qu'il lui faut.</Verdict>
-        <Button id="b-setup" kind="main" onClick={close}>Continuer</Button>
+        <Title>All set</Title>
+        <Verdict tone="good">tellyplay has found everything it needs.</Verdict>
+        <Button id="b-setup" kind="main" onClick={close}>Continue</Button>
       </section>
-    ) : <p className="text-soft" role="status">Démarrage…</p>;
+    ) : <p className="text-soft" role="status">Starting…</p>;
   }
   return (
     <>
       <div>
-        <Title>Il manque quelque chose pour lire tes vidéos</Title>
-        <p className="mt-1.25 text-soft">Rien ne s'installe sans ton accord. La suite s'affiche toute seule dès que c'est réglé.</p>
+        <Title>Something is missing to play your videos</Title>
+        <p className="mt-1.25 text-soft">Nothing is installed without your consent. The next step shows up on its own once this is sorted.</p>
       </div>
       <ol className="border-b border-line">
         {useSteps().map((step) => <StepLine key={step.title} step={step} />)}
@@ -41,19 +41,19 @@ function useSteps(): Step[] {
   const { online, setup: { need, missing, diagnosis } } = useApp();
   const tools = online ? !missing.length : !!diagnosis?.ffmpeg && !!diagnosis.ffprobe;
   const steps: (Omit<Step, "state"> & { ok: boolean })[] = [
-    { title: "Python 3.11 ou plus récent", purpose: "Fait tourner tellyplay.", ok: !!online || !!diagnosis?.python, needs: ["python"] },
-    { title: "Le daemon de tellyplay", purpose: "Lit les vidéos et parle à la TV, avec la bibliothèque PyChromecast.", ok: !!online, needs: ["venv", "repo", "custom"] },
-    { title: "ffmpeg et ffprobe", purpose: "Analysent chaque vidéo et préparent une copie que la TV sait lire.", ok: tools, needs: ["ffmpeg"] },
+    { title: "Python 3.11 or later", purpose: "Runs tellyplay.", ok: !!online || !!diagnosis?.python, needs: ["python"] },
+    { title: "The tellyplay daemon", purpose: "Plays the videos and talks to the TV, using the PyChromecast library.", ok: !!online, needs: ["venv", "repo", "custom"] },
+    { title: "ffmpeg and ffprobe", purpose: "Analyze each video and prepare a copy the TV can play.", ok: tools, needs: ["ffmpeg"] },
   ];
   // Homebrew is not required in itself: only mention it when it is missing and needed to install the rest.
-  if (need === "brew") steps.unshift({ title: "Homebrew", purpose: "Installe ce qui manque ci-dessous.", ok: false, needs: ["brew"] });
+  if (need === "brew") steps.unshift({ title: "Homebrew", purpose: "Installs what is missing below.", ok: false, needs: ["brew"] });
   return steps.map(({ ok, ...step }) => ({ ...step, state: step.needs.includes(need) ? "now" : ok ? "ok" : "later" }));
 }
 
 const MARKS = {
-  ok: { sign: "✓", label: "Trouvé", className: "border-good text-good" },
-  now: { sign: "!", label: "Manquant", className: "border-warn text-warn" },
-  later: { sign: "", label: "Manquant, à voir ensuite", className: "border-line" },
+  ok: { sign: "✓", label: "Found", className: "border-good text-good" },
+  now: { sign: "!", label: "Missing", className: "border-warn text-warn" },
+  later: { sign: "", label: "Missing, to be dealt with next", className: "border-line" },
 };
 
 function StepLine({ step }: { step: Step }) {
@@ -73,19 +73,19 @@ function StepLine({ step }: { step: Step }) {
 }
 
 const ADVICE: Partial<Record<Need, string>> = {
-  ffmpeg: "Homebrew va les télécharger et les installer. Cela prend quelques minutes.",
-  python: "Homebrew va le télécharger et l'installer. Cela prend quelques minutes.",
-  venv: "Il se trouve dans le dossier .venv de tellyplay, absent ou incomplet. Cette commande le prépare, en téléchargeant PyChromecast.",
+  ffmpeg: "Homebrew will download and install them. This takes a few minutes.",
+  python: "Homebrew will download and install it. This takes a few minutes.",
+  venv: "It lives in the .venv folder of tellyplay, which is missing or incomplete. This command sets it up, downloading PyChromecast.",
 };
 
 function Fix() {
   const { need, install, diagnosis, run, cancel } = useApp().setup;
   if (need === "brew") return <BrewHelp />;
   if (need === "repo") {
-    return <p>Le dossier de tellyplay n'est plus à sa place : <Path>{__REPO__}</Path>. Remets-le là, ou reconstruis l'app depuis son nouveau dossier avec <Path>pnpm app</Path>.</p>;
+    return <p>The tellyplay folder is no longer where it was: <Path>{__REPO__}</Path>. Put it back, or rebuild the app from its new folder with <Path>pnpm app</Path>.</p>;
   }
   if (need === "custom") {
-    return <p>L'app a été construite pour lancer <Path>{__TELLYPLAY__}</Path>, qui ne fonctionne pas. Répare cette commande, ou reconstruis l'app sans <Path>TELLYPLAY_BIN</Path>.</p>;
+    return <p>The app was built to run <Path>{__TELLYPLAY__}</Path>, which does not work. Fix that command, or rebuild the app without <Path>TELLYPLAY_BIN</Path>.</p>;
   }
   const running = install.state === "running";
   const failed = install.state === "failed";
@@ -93,21 +93,21 @@ function Fix() {
     <>
       <p>{ADVICE[need]}</p>
       {need === "venv" && diagnosis?.rebuild && (
-        <p className="font-semibold text-warn">Le dossier <Path>{`${__REPO__}/.venv`}</Path> sera recréé de zéro : son contenu actuel sera effacé.</p>
+        <p className="font-semibold text-warn">The <Path>{`${__REPO__}/.venv`}</Path> folder will be recreated from scratch: its current content will be erased.</p>
       )}
       <Command text={install.command ?? ""} />
-      {running && <Verdict><span role="status">Installation en cours…</span></Verdict>}
+      {running && <Verdict><span role="status">Installing…</span></Verdict>}
       {failed && (
         <div role="alert">
-          <Verdict tone="bad">L'installation a échoué</Verdict>
+          <Verdict tone="bad">The installation failed</Verdict>
           <p className="text-soft">{install.error}.</p>
         </div>
       )}
       <Row>
         {running
-          ? <Button id="b-setup" onClick={cancel}>Annuler</Button>
-          : <Button id="b-setup" kind="main" onClick={run}>{failed ? "Réessayer" : "Installer"}</Button>}
-        {!running && <span className="text-[13.5px] text-soft">ou colle la commande dans Terminal</span>}
+          ? <Button id="b-setup" onClick={cancel}>Cancel</Button>
+          : <Button id="b-setup" kind="main" onClick={run}>{failed ? "Try again" : "Install"}</Button>}
+        {!running && <span className="text-[13.5px] text-soft">or paste the command into Terminal</span>}
       </Row>
       <Output install={install} />
     </>
@@ -119,11 +119,11 @@ function BrewHelp() {
   return (
     <>
       <p>
-        Son installation demande ton mot de passe : elle se fait dans Terminal, pas ici. Ouvre le site officiel, copie la
-        commande qu'il affiche, colle-la dans Terminal et suis ses instructions.
+        Installing it requires your password, so it is done in Terminal, not here. Open the official site, copy the
+        command it shows, paste it into Terminal and follow its instructions.
       </p>
       <Command text={BREW_SITE} />
-      <Row><Button id="b-setup" kind="main" onClick={() => guard(openBrewSite)}>Ouvrir brew.sh</Button></Row>
+      <Row><Button id="b-setup" kind="main" onClick={() => guard(openBrewSite)}>Open brew.sh</Button></Row>
     </>
   );
 }
@@ -144,7 +144,7 @@ function Command({ text }: { text: string }) {
     <div className="flex items-center justify-between gap-3 rounded-[9px] border border-line bg-bar py-1.5 pr-1.5 pl-3">
       <Path>{text}</Path>
       <Button kind="small" className="flex-none" onClick={async () => setCopied(await guard(() => navigator.clipboard.writeText(text)))}>
-        {copied ? "Copié" : "Copier"}
+        {copied ? "Copied" : "Copy"}
       </Button>
     </div>
   );
@@ -163,7 +163,7 @@ function Output({ install }: { install: Install }) {
   }, [shown, install.state]);
   if (!shown) return null;
   return (
-    <pre ref={box} tabIndex={0} aria-label="Sortie de la commande" className="max-h-40 overflow-y-auto rounded-[9px] bg-bar px-3 py-2 font-mono text-[12.5px] leading-normal whitespace-pre-wrap wrap-anywhere text-soft select-text">
+    <pre ref={box} tabIndex={0} aria-label="Command output" className="max-h-40 overflow-y-auto rounded-[9px] bg-bar px-3 py-2 font-mono text-[12.5px] leading-normal whitespace-pre-wrap wrap-anywhere text-soft select-text">
       {text}
     </pre>
   );

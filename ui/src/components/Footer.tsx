@@ -16,9 +16,9 @@ export function Footer() {
           onClick={() => selectTab("log")}
           className="flex min-h-6.5 flex-none items-center gap-1.75 rounded-[9px] not-disabled:hover:bg-tint"
         >
-          <Dot on={!!online} />Daemon {online ? "actif" : "arrêté"}
+          <Dot on={!!online} />Daemon {online ? "running" : "stopped"}
         </button>
-        <span className="truncate">{last && `${new Date(last.time * 1000).toLocaleTimeString("fr-FR")} ${last.message}`}</span>
+        <span className="truncate">{last && `${new Date(last.time * 1000).toLocaleTimeString("en-GB")} ${last.message}`}</span>
       </div>
     </footer>
   );
@@ -32,9 +32,9 @@ function MiniPlayer() {
     <div className="flex items-center justify-between gap-3 border-t border-line bg-tint px-3.5 py-2.25">
       <Button kind="title" onClick={showPlayback}>
         <b>{p.title}</b>
-        <span className="text-soft">{clock(at)} sur {clock(p.duration ?? 0)}</span>
+        <span className="text-soft">{clock(at)} of {clock(p.duration ?? 0)}</span>
       </Button>
-      <Button id="b-toggle" kind="small" onClick={togglePause}>{p.phase === "paused" ? "Reprendre" : "Pause"}</Button>
+      <Button id="b-toggle" kind="small" onClick={togglePause}>{p.phase === "paused" ? "Resume" : "Pause"}</Button>
     </div>
   );
 }

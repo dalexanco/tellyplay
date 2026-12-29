@@ -46,7 +46,7 @@ class Playing(Case):
         self.tv.scenario = "silent"
         self.player.play(plain())
         self.until("rejected")
-        self.assertIn("1 requête(s)", self.messages("error"))
+        self.assertIn("1 request(s)", self.messages("error"))
 
     def test_tv_never_answers(self):
         self.tv.scenario = "mute"
@@ -61,7 +61,7 @@ class Playing(Case):
     def test_gives_up_after_three_refusals(self):
         self.tv.refusals = 9
         self.player.play(plain())
-        self.assertEqual(self.until("error")["message"], "La TV refuse d'ouvrir le lecteur")
+        self.assertEqual(self.until("error")["message"], "The TV refuses to open the player")
         self.assertEqual(self.tv.launches, 3)
 
     def test_transient_idle_does_not_stop_playback(self):
@@ -97,7 +97,7 @@ class Playing(Case):
     def test_home_button_keeps_position_and_never_reopens_app(self):
         self.start(at=30)
         self.tv.go_home()
-        self.assertEqual(self.until("cut")["message"], "Lecture quittée depuis la TV")
+        self.assertEqual(self.until("cut")["message"], "Playback left from the TV")
         time.sleep(0.6)
         self.assertEqual(self.tv.launches, 1)
         self.assertIsNone(self.tv.app)
@@ -150,13 +150,13 @@ class Playing(Case):
 
     def test_unsupported_never_reaches_tv(self):
         self.player.play(hevc())
-        self.assertEqual(self.until("error")["message"], "Vidéo non prise en charge")
+        self.assertEqual(self.until("error")["message"], "Video not supported")
         self.assertEqual(self.tv.received, [])
 
     def test_unreachable_tv(self):
         self.tv.close()
         self.player.play(plain())
-        self.assertEqual(self.until("error")["message"], "La TV ne répond pas")
+        self.assertEqual(self.until("error")["message"], "The TV is not responding")
 
     def test_missing_tv(self):
         self.store._data["device"] = None

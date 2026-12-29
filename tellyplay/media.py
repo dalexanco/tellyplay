@@ -96,11 +96,11 @@ def _run_probe(path: str, cfg: Config) -> dict:
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     except FileNotFoundError as err:
-        raise MediaError("ffprobe est introuvable", str(err)) from err
+        raise MediaError("ffprobe not found", str(err)) from err
     except subprocess.TimeoutExpired as err:
-        raise MediaError("L'analyse du fichier n'a pas abouti", "ffprobe : délai de 60 s dépassé") from err
+        raise MediaError("The file analysis did not complete", "ffprobe: timed out after 60 s") from err
     if out.returncode != 0:
-        raise MediaError("Ce fichier n'est pas une vidéo lisible", out.stderr.strip()[-500:])
+        raise MediaError("This file is not a readable video", out.stderr.strip()[-500:])
     return json.loads(out.stdout)
 
 
@@ -113,14 +113,14 @@ def _audio_ok(stream: dict) -> bool:
 
 
 def _channels(n: int) -> str:
-    return {1: "mono", 2: "stéréo", 6: "5.1", 8: "7.1"}.get(n, f"{n} canaux")
+    return {1: "mono", 2: "stereo", 6: "5.1", 8: "7.1"}.get(n, f"{n} channels")
 
 
 def analyze(path: str, cfg: Config, audio_index: int = 0) -> Analysis:
     """Baseline rule: MP4, 8-bit H.264, stereo AAC-LC, no subtitle stream."""
     file = Path(path)
     if not file.is_file():
-        raise MediaError("Fichier introuvable", path)
+        raise MediaError("File not found", path)
     probe = _run_probe(path, cfg)
     streams, fmt = probe.get("streams", []), probe.get("format", {})
     videos = [
@@ -129,16 +129,16 @@ def analyze(path: str, cfg: Config, audio_index: int = 0) -> Analysis:
     audios = [s for s in streams if s.get("codec_type") == "audio"]
     subs = [s for s in streams if s.get("codec_type") == "subtitle"]
     if not videos:
-        raise MediaError("Ce fichier ne contient pas de vidéo", path)
+        raise MediaError("This file has no video", path)
     if not 0 <= audio_index < max(1, len(audios)):
-        raise MediaError("Cette piste audio n'existe pas", f"piste {audio_index} sur {len(audios)}")
+        raise MediaError("This audio track does not exist", f"track {audio_index} of {len(audios)}")
 
     checks = []
     names = fmt.get("format_name", "")
     brand = (fmt.get("tags", {}).get("major_brand") or "").strip()
     is_mp4 = "mp4" in names.split(",") and brand != "qt"
     label = "MP4" if is_mp4 else "QuickTime" if brand == "qt" else "Matroska" if "matroska" in names else names
-    checks.append(Check("Conteneur", label, "" if is_mp4 else "MP4"))
+    checks.append(Check("Container", label, "" if is_mp4 else "MP4"))
 
     video = videos[0]
     codec, pix = video.get("codec_name", "?"), video.get("pix_fmt", "?")
@@ -147,7 +147,7 @@ def analyze(path: str, cfg: Config, audio_index: int = 0) -> Analysis:
     size = f"{video.get('width')}×{video.get('height')}"
     codec_label = {"h264": "H.264", "hevc": "HEVC", "av1": "AV1", "mpeg4": "MPEG-4"}.get(codec, codec)
     found = f"{codec_label}, {size}" + ("" if pix in ("yuv420p", "yuvj420p") else f", {pix}")
-    checks.append(Check("Vidéo", found, "" if video_ok else "Non géré", not video_ok))
+    checks.append(Check("Video", found, "" if video_ok else "Not supported", not video_ok))
 
     tracks = []
     for i, s in enumerate(audios):
@@ -163,18 +163,18 @@ def analyze(path: str, cfg: Config, audio_index: int = 0) -> Analysis:
         )
     audio_copy = bool(audios) and _audio_ok(audios[audio_index])
     if not audios:
-        checks.append(Check("Audio", "Aucune piste"))
+        checks.append(Check("Audio", "No track"))
     else:
         found = " + ".join(f"{t['codec'].upper()} {_channels(t['channels'])}" for t in tracks)
         fix = ""
         if not all(_audio_ok(s) for s in audios):
-            fix = "Une piste gardée" if audio_copy else "Une piste, en AAC stéréo"
+            fix = "One track kept" if audio_copy else "One track, as stereo AAC"
         elif audio_index:
-            fix = "Piste choisie seule"
+            fix = "Chosen track only"
         checks.append(Check("Audio", found, fix))
 
     kinds = ", ".join(sorted({s.get("codec_name", "?") for s in subs}))
-    checks.append(Check("Sous-titres", f"{len(subs)} ({kinds})" if subs else "Aucun", "Retirés" if subs else ""))
+    checks.append(Check("Subtitles", f"{len(subs)} ({kinds})" if subs else "None", "Removed" if subs else ""))
 
     verdict = (
         "unsupported" if any(c.blocking for c in checks) else "convert" if any(c.fix for c in checks) else "compatible"
@@ -222,7 +222,7 @@ def convert(
     cfg.cache_dir.mkdir(parents=True, exist_ok=True)
     # +faststart rewrites the file, but in place: its size once is enough, plus a margin.
     if shutil.disk_usage(cfg.cache_dir).free < info.size * 1.1 + 200e6:
-        raise MediaError("Pas assez de place sur le disque pour la copie", f"{info.size / 1e9:.1f} Go nécessaires")
+        raise MediaError("Not enough disk space for the copy", f"{info.size / 1e9:.1f} GB needed")
 
     part = target.with_suffix(".part")
     cmd = [cfg.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", info.path, "-map", "0:V:0"]
@@ -236,7 +236,7 @@ def convert(
         try:
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=errors, text=True)
         except FileNotFoundError as err:
-            raise MediaError("ffmpeg est introuvable", str(err)) from err
+            raise MediaError("ffmpeg not found", str(err)) from err
         try:
             for line in proc.stdout:
                 if cancel and cancel.is_set():
@@ -249,7 +249,7 @@ def convert(
                 raise Cancelled
             if code != 0:
                 errors.seek(0)
-                raise MediaError("La conversion a échoué", f"ffmpeg : code {code}, {errors.read().strip()[-500:]}")
+                raise MediaError("The conversion failed", f"ffmpeg: code {code}, {errors.read().strip()[-500:]}")
             part.replace(target)
         finally:
             if proc.poll() is None:
@@ -271,9 +271,9 @@ def frame(path: str, position: float, cfg: Config) -> bytes:
     try:
         out = subprocess.run(cmd, capture_output=True, timeout=30)
     except (FileNotFoundError, subprocess.TimeoutExpired) as err:
-        raise MediaError("Image indisponible", str(err)) from err
+        raise MediaError("Picture unavailable", str(err)) from err
     if out.returncode != 0 or not out.stdout:
-        raise MediaError("Image indisponible", out.stderr.decode(errors="replace")[-300:])
+        raise MediaError("Picture unavailable", out.stderr.decode(errors="replace")[-300:])
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(out.stdout)
     return out.stdout

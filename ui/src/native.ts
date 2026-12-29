@@ -38,16 +38,16 @@ export function start(onFiles: (paths: string[]) => void, onOpen: () => void, on
     // Without a menu, macOS provides neither ⌘Q nor ⌘C.
     void win.setMainMenu([
       { id: "app", text: "tellyplay", menuItems: [
-        { id: "hide", text: "Masquer tellyplay", action: "hide:", shortcut: "h" },
-        { id: "quit", text: "Quitter tellyplay", action: "terminate:", shortcut: "q" },
+        { id: "hide", text: "Hide tellyplay", action: "hide:", shortcut: "h" },
+        { id: "quit", text: "Quit tellyplay", action: "terminate:", shortcut: "q" },
       ] },
-      { id: "file", text: "Fichier", menuItems: [
-        { id: "open", text: "Ouvrir…", shortcut: "o" },
-        { id: "close", text: "Fermer la fenêtre", action: "performClose:", shortcut: "w" },
+      { id: "file", text: "File", menuItems: [
+        { id: "open", text: "Open…", shortcut: "o" },
+        { id: "close", text: "Close Window", action: "performClose:", shortcut: "w" },
       ] },
-      { id: "edit", text: "Édition", menuItems: [
-        { id: "copy", text: "Copier", action: "copy:", shortcut: "c" },
-        { id: "all", text: "Tout sélectionner", action: "selectAll:", shortcut: "a" },
+      { id: "edit", text: "Edit", menuItems: [
+        { id: "copy", text: "Copy", action: "copy:", shortcut: "c" },
+        { id: "all", text: "Select All", action: "selectAll:", shortcut: "a" },
       ] },
     ]).catch(() => undefined);
   });
@@ -55,10 +55,10 @@ export function start(onFiles: (paths: string[]) => void, onOpen: () => void, on
 
 export async function pickFile(): Promise<string | undefined> {
   if (!native) return undefined;
-  const files = await os.showOpenDialog("Choisir une vidéo", {
+  const files = await os.showOpenDialog("Choose a video", {
     filters: [
-      { name: "Vidéos", extensions: ["mp4", "mkv", "m4v", "mov", "avi", "webm", "ts"] },
-      { name: "Tous les fichiers", extensions: ["*"] },
+      { name: "Videos", extensions: ["mp4", "mkv", "m4v", "mov", "avi", "webm", "ts"] },
+      { name: "All files", extensions: ["*"] },
     ],
   });
   return files[0];

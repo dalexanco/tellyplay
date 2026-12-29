@@ -71,7 +71,7 @@ class Detection(Sandbox):
         self.assertIn("https://brew.sh", advice(["ffmpeg", "ffprobe"], Config()))
         self.brew()
         text = advice(["ffprobe"], Config())
-        self.assertIn("ffprobe est introuvable", text)
+        self.assertIn("ffprobe is missing", text)
         self.assertIn("brew install ffmpeg", text)
         self.assertNotIn("brew.sh", text)
 
@@ -90,7 +90,7 @@ class Installation(Sandbox):
             if status["state"] != "running":
                 return status
             time.sleep(0.02)
-        self.fail(f"Installation sans fin : {status}")
+        self.fail(f"The installation never ends: {status}")
 
     def test_without_homebrew(self):
         self.assertIsNone(self.installer.status()["command"])
@@ -106,7 +106,7 @@ class Installation(Sandbox):
         self.assertEqual((status["state"], status["error"]), ("done", ""))
         self.assertEqual(status["lines"], ["==> Fetching ffmpeg"])
         self.assertEqual(self.calls(), ["install ffmpeg"])
-        with self.assertRaisesRegex(InstallError, "Rien à installer"):
+        with self.assertRaisesRegex(InstallError, "Nothing to install"):
             self.installer.start()
 
     def test_failure_then_retry(self):
@@ -128,19 +128,19 @@ class Installation(Sandbox):
         self.installer.start()
         status = self.wait()
         self.assertEqual(status["state"], "failed")
-        self.assertIn("reste introuvable", status["error"])
+        self.assertIn("still cannot be found", status["error"])
 
     def test_unlaunchable_brew(self):
         self.brew().write_text("#!/absent/interpreter\n")
         self.installer.start()
         status = self.wait()
         self.assertEqual(status["state"], "failed")
-        self.assertIn("Impossible de lancer Homebrew", status["error"])
+        self.assertIn("Could not start Homebrew", status["error"])
 
     def test_one_at_a_time_and_cancel(self):
         self.brew(f'sleep 60 & echo $! > "{self.dir}/child"; wait')
         self.installer.start()
-        with self.assertRaisesRegex(InstallError, "déjà en cours"):
+        with self.assertRaisesRegex(InstallError, "already running"):
             self.installer.start()
         child = self.dir / "child"
         while not (child.exists() and child.read_text().strip()):
@@ -186,7 +186,7 @@ class CommandLine(Sandbox):
     def test_missing_tools(self):
         out = self.tellyplay("film.mkv", "--check")
         self.assertEqual(out.returncode, 1)
-        self.assertIn("ffmpeg et ffprobe sont introuvables", out.stderr)
+        self.assertIn("ffmpeg and ffprobe are missing", out.stderr)
         self.assertIn("https://brew.sh", out.stderr)
         self.brew()
         self.assertIn("brew install ffmpeg", self.tellyplay("film.mkv").stderr)

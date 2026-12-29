@@ -12,23 +12,23 @@ export function length(seconds: number): string {
 }
 
 export function size(bytes: number): string {
-  const [value, unit] = bytes >= 1e9 ? [bytes / 1e9, "Go"] : [bytes / 1e6, "Mo"];
-  return `${value.toLocaleString("fr-FR", { maximumFractionDigits: unit === "Go" ? 1 : 0 })} ${unit}`;
+  const [value, unit] = bytes >= 1e9 ? [bytes / 1e9, "GB"] : [bytes / 1e6, "MB"];
+  return `${value.toLocaleString("en-GB", { maximumFractionDigits: unit === "GB" ? 1 : 0 })} ${unit}`;
 }
 
 export function day(epoch: number, now = new Date()): string {
   const date = new Date(epoch * 1000);
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(date)) / 864e5);
-  if (days <= 0) return "aujourd'hui";
-  if (days === 1) return "hier";
-  if (days < 7) return date.toLocaleDateString("fr-FR", { weekday: "long" });
-  return `le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return date.toLocaleDateString("en-GB", { weekday: "long" });
+  return `on ${date.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
 }
 
 // ISO 639-2/B codes used by containers, which Intl does not know.
 const CODES: Record<string, string> = { fre: "fr", ger: "de", chi: "zh", dut: "nl", gre: "el", cze: "cs", rum: "ro" };
-const names = new Intl.DisplayNames("fr", { type: "language" });
+const names = new Intl.DisplayNames("en", { type: "language" });
 
 export function language(code: string): string {
   if (!code || code === "und") return "";

@@ -46,7 +46,7 @@ class FakeTv:
     @property
     def device(self) -> dict:
         uuid = "00000000-0000-4000-8000-000000000001"
-        return {"ip": "127.0.0.1", "port": self.port, "name": "Fausse TV", "model": "Test", "uuid": uuid, "type": "cast"}
+        return {"ip": "127.0.0.1", "port": self.port, "name": "Fake TV", "model": "Test", "uuid": uuid, "type": "cast"}
 
     # Network
     def _accept(self) -> None:
@@ -106,7 +106,7 @@ class FakeTv:
     def _receiver_status(self, request: int = 0) -> dict:
         apps = []
         if self.app:
-            app = {"appId": self.app, "displayName": "Lecteur", "sessionId": f"s{self._session}", "statusText": ""}
+            app = {"appId": self.app, "displayName": "Player", "sessionId": f"s{self._session}", "statusText": ""}
             apps = [{**app, "transportId": f"app-{self._session}", "namespaces": [{"name": MEDIA}]}]
         volume = {"level": 1.0, "muted": False}
         return {"type": "RECEIVER_STATUS", "requestId": request, "status": {"applications": apps, "volume": volume}}

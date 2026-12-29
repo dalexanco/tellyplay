@@ -36,7 +36,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>tellyplay</string>
   <key>CFBundleIconFile</key><string>app</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleDevelopmentRegion</key><string>fr</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -45,4 +45,4 @@ cat > "$app/Contents/Info.plist" <<PLIST
 PLIST
 codesign --force -s - "$app"
 codesign --verify --strict "$app"
-echo "Prêt : $PWD/$app"
+echo "Ready: $PWD/$app"

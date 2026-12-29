@@ -75,7 +75,7 @@ export function useTellyplay() {
       accept(status);
       if (!status.device && status.devices.length) patch({ devicesOpen: true });
       if (!status.found) {
-        daemon.patch({ notice: "Aucune TV trouvée. Vérifie qu'elle est allumée et sur le même réseau." });
+        daemon.patch({ notice: "No TV found. Check that it is on and on the same network." });
       }
     } finally {
       patch({ scanning: false });
@@ -174,7 +174,7 @@ export const Tellyplay = createContext<ReturnType<typeof useTellyplay> | null>(n
 
 export function useApp() {
   const app = useContext(Tellyplay);
-  if (!app) throw new Error("useApp hors de <App>");
+  if (!app) throw new Error("useApp outside <App>");
   return app;
 }
 

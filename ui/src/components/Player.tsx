@@ -10,17 +10,17 @@ export function Player() {
   return (
     <>
       <Stage path={path} at={frame.path === path ? frame.at : 0} title={p.title ?? ""} sub={fileName(path)}>
-        <Verdict tone={paused ? "plain" : "good"}>{paused ? "En pause" : "En lecture"} sur {p.device?.name ?? "la TV"}</Verdict>
-        <p className="text-soft">Reste <TimeLeft />. Tu peux fermer la fenêtre, mais pas quitter tellyplay.</p>
+        <Verdict tone={paused ? "plain" : "good"}>{paused ? "Paused" : "Playing"} on {p.device?.name ?? "the TV"}</Verdict>
+        <p className="text-soft"><TimeLeft /> left. You can close the window, but do not quit tellyplay.</p>
       </Stage>
       <SeekBar />
       <Row>
         <Button onClick={() => skip(-30)}>−30 s</Button>
-        <Button id="b-toggle" kind="main" onClick={togglePause}>{paused ? "Reprendre" : "Pause"}</Button>
+        <Button id="b-toggle" kind="main" onClick={togglePause}>{paused ? "Resume" : "Pause"}</Button>
         <Button onClick={() => skip(30)}>+30 s</Button>
         <span className="flex-1" />
-        <Button id="b-open" onClick={open}>Ouvrir…</Button>
-        <Button id="b-stop" onClick={stop}>Arrêter</Button>
+        <Button id="b-open" onClick={open}>Open…</Button>
+        <Button id="b-stop" onClick={stop}>Stop</Button>
       </Row>
     </>
   );
@@ -74,7 +74,7 @@ function SeekBar() {
         value={Math.floor(at)}
         onChange={(e) => setDragged(Number(e.target.value))}
         style={{ "--done": `${(at / (duration || 1)) * 100}%` } as CSSProperties}
-        aria-label="Position dans la vidéo"
+        aria-label="Position in the video"
       />
       <span>{clock(duration)}</span>
     </section>

@@ -24,14 +24,14 @@ except ModuleNotFoundError as err:
         raise
     repo = shlex.quote(str(Path(__file__).resolve().parents[1]))
     sys.exit(
-        f"Il manque le module Python « {err.name} ». Pour l'installer :\n"
+        f"The Python module \"{err.name}\" is missing. To install it:\n"
         f"  {shlex.quote(sys.executable)} -m pip install -e {repo}"
     )
 
-USAGE = """tellyplay FICHIER [--at HH:MM:SS] [--audio N] [--device IP] [--raw]
-       tellyplay FICHIER --check     analyse seulement, sans parler à la TV
-       tellyplay scan                cherche les TV du réseau
-       tellyplay daemon              lance le service local, comme le fait l'app"""
+USAGE = """tellyplay FILE [--at HH:MM:SS] [--audio N] [--device IP] [--raw]
+       tellyplay FILE --check        analyze only, without talking to the TV
+       tellyplay scan                find the TVs on the network
+       tellyplay daemon              start the local service, as the app does"""
 
 
 def parse_time(text: str) -> float:
@@ -40,7 +40,7 @@ def parse_time(text: str) -> float:
     except ValueError:
         parts = []
     if not 1 <= len(parts) <= 3 or any(p < 0 for p in parts):
-        raise argparse.ArgumentTypeError("format attendu : HH:MM:SS")
+        raise argparse.ArgumentTypeError("expected format: HH:MM:SS")
     seconds = 0
     for part in parts:
         seconds = seconds * 60 + part
@@ -71,8 +71,8 @@ def _warn_missing(missing: list[str], cfg: Config) -> None:
 
 def _check(path: str, cfg: Config, audio: int) -> int:
     info = media.analyze(path, cfg, audio)
-    verdict = {"compatible": "Compatible, lecture directe", "convert": "Une copie sera préparée"}
-    print(f"{info.title}  ({hms(info.duration)})\n{verdict.get(info.verdict, 'Vidéo non prise en charge')}")
+    verdict = {"compatible": "Compatible, plays as is", "convert": "A copy will be prepared"}
+    print(f"{info.title}  ({hms(info.duration)})\n{verdict.get(info.verdict, 'Video not supported')}")
     for c in info.checks:
         print(f"  {'!' if c.fix else '✓'} {c.name:<12} {c.found}{'  →  ' + c.fix if c.fix else ''}")
     if len(info.audio) > 1:
@@ -92,14 +92,14 @@ def _scan(cfg: Config) -> int:
     for d in status["devices"]:
         print(f"{'*' if d['ip'] == chosen else ' '} {d['ip']:<15} {d['name']}  ({d['model']})")
     if not status["found"]:
-        print("Aucune TV n'a répondu")
+        print("No TV answered")
     return 0 if status["found"] else 1
 
 
 def _ask_resume(position: float) -> float:
     if position < 1 or not sys.stdin.isatty():
         return position
-    answer = input(f"Reprendre à {hms(position)} ? [O/n] ").strip().lower()
+    answer = input(f"Resume at {hms(position)}? [Y/n] ").strip().lower()
     return 0.0 if answer.startswith("n") else position
 
 
@@ -112,11 +112,11 @@ def _foreground(player: Player) -> int:
             s = player.status()
             phase = s["phase"]
             line = {
-                "analyzing": "Analyse…",
-                "converting": f"Préparation de la copie… {s.get('progress', 0) * 100:.0f} %",
-                "starting": f"Ouverture sur {s.get('device', {}).get('name')}…",
-                "playing": f"Lecture  {hms(s.get('position', 0))} / {hms(s.get('duration', 0))}",
-                "paused": f"Pause    {hms(s.get('position', 0))}",
+                "analyzing": "Analyzing…",
+                "converting": f"Preparing the copy… {s.get('progress', 0) * 100:.0f}%",
+                "starting": f"Opening on {s.get('device', {}).get('name')}…",
+                "playing": f"Playing  {hms(s.get('position', 0))} / {hms(s.get('duration', 0))}",
+                "paused": f"Paused   {hms(s.get('position', 0))}",
             }.get(phase, "")
             key = line if tty else phase
             if line and key != last:
@@ -133,11 +133,11 @@ def _foreground(player: Player) -> int:
         s = player.status()
     if tty:
         print()
-    end = {"finished": "Terminé", "stopped": f"Arrêté à {hms(s.get('position', 0))}", "idle": "Annulé"}
+    end = {"finished": "Finished", "stopped": f"Stopped at {hms(s.get('position', 0))}", "idle": "Cancelled"}
     if s["phase"] in end:
         print(end[s["phase"]])
         return 0
-    print(s.get("message", "Échec"), file=sys.stderr)
+    print(s.get("message", "Failed"), file=sys.stderr)
     return 1
 
 
@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.add_argument("--audio", type=int)
         parser.add_argument("--device")
         parser.add_argument("--check", action="store_true")
-        parser.add_argument("--raw", action="store_true", help="envoyer sans convertir")
+        parser.add_argument("--raw", action="store_true", help="send without converting")
         args = parser.parse_args(argv)
         path = media.canonical(args.file)
 
@@ -175,16 +175,16 @@ def main(argv: list[str] | None = None) -> int:
         if remote:
             body = {"path": path, "at": at, "audio": args.audio, "device": args.device, "convert": not args.raw}
             _call(cfg, "POST", "/play", body)
-            print("Lecture confiée au daemon, tu peux fermer ce terminal.")
+            print("Playback handed over to the daemon, you can close this terminal.")
             return 0
         player = Player(cfg, store)
         player.play(path, args.device, at, args.audio, not args.raw)
         return _foreground(player)
     except PlayerError as err:
-        hint = " : lance « tellyplay scan »" if str(err) == "Aucune TV choisie" else ""
+        hint = ": run `tellyplay scan`" if str(err) == "No TV chosen" else ""
         print(f"{err}{hint}", file=sys.stderr)
     except (MediaError, TvError) as err:
         print(err, getattr(err, "detail", ""), sep="\n", file=sys.stderr)
     except OSError as err:
-        print(f"Impossible de démarrer : {err}", file=sys.stderr)
+        print(f"Cannot start: {err}", file=sys.stderr)
     return 1

@@ -72,13 +72,13 @@ export function useSetup(daemon: ReturnType<typeof useDaemon>) {
         patch({ lines: text.split(/[\r\n]+/).filter((line) => line.trim()).slice(-200) });
       });
       if (cancelled.current) return patch(IDLE);
-      if (code) return patch({ state: "failed", error: `La commande s'est arrêtée avec le code ${code}` });
+      if (code) return patch({ state: "failed", error: `The command stopped with code ${code}` });
       await check();
       if (daemon.get().diagnosis?.problem === problem) {
-        patch({ state: "failed", error: "La commande a terminé, mais il manque toujours la même chose" });
+        patch({ state: "failed", error: "The command finished, but the same thing is still missing" });
       } else patch(IDLE);
     } catch (err) {
-      patch({ state: "failed", error: err instanceof Error ? err.message : "La commande n'a pas pu être lancée" });
+      patch({ state: "failed", error: err instanceof Error ? err.message : "The command could not be started" });
     }
   }
 

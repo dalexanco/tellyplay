@@ -44,10 +44,10 @@ export function DeviceMenu() {
           </button>
         );
       })}
-      {!devices.length && <p className="p-2.5">Aucune TV connue pour le moment.</p>}
+      {!devices.length && <p className="p-2.5">No known TV yet.</p>}
       <footer className="mt-1.5 grid justify-items-start gap-2 border-t border-line px-2.5 pt-2.5 pb-1 text-[13px] text-soft">
-        <span>{active ? "Arrête la lecture pour changer de TV." : "La TV doit être allumée, sur le même réseau que ce Mac."}</span>
-        <Button kind="small" disabled={scanning || active} onClick={scan}>{scanning ? "Recherche…" : "Chercher les TV"}</Button>
+        <span>{active ? "Stop playback to change TV." : "The TV must be on, on the same network as this Mac."}</span>
+        <Button kind="small" disabled={scanning || active} onClick={scan}>{scanning ? "Searching…" : "Find TVs"}</Button>
       </footer>
     </div>
   );

@@ -20,11 +20,11 @@ class InstallError(Exception):
 
 def advice(missing: list[str], cfg: Config) -> str:
     """What to type yourself, for the command line."""
-    names = " et ".join(missing)
-    verb = "sont introuvables" if len(missing) > 1 else "est introuvable"
+    names = " and ".join(missing)
+    verb, them = ("are", "them") if len(missing) > 1 else ("is", "it")
     if cfg.brew:
-        return f"{names} {verb}. Pour installer :\n  brew install {FORMULA}"
-    return f"{names} {verb}. Installe d'abord Homebrew ({BREW_SITE}), puis :\n  brew install {FORMULA}"
+        return f"{names} {verb} missing. To install {them}:\n  brew install {FORMULA}"
+    return f"{names} {verb} missing. Install Homebrew first ({BREW_SITE}), then:\n  brew install {FORMULA}"
 
 
 class Installer:
@@ -57,12 +57,12 @@ class Installer:
     def start(self) -> None:
         with self._lock:
             if self._state == "running":
-                raise InstallError("Une installation est déjà en cours")
+                raise InstallError("An installation is already running")
             if not self.cfg.missing():
-                raise InstallError("Rien à installer : ffmpeg et ffprobe sont là")
+                raise InstallError("Nothing to install: ffmpeg and ffprobe are there")
             command = self._command()
             if not command:
-                raise InstallError("Homebrew est introuvable")
+                raise InstallError("Homebrew not found")
             self._lines.clear()
             self._error, self._cancelled = "", False
             try:
@@ -77,7 +77,7 @@ class Installer:
                     start_new_session=True,
                 )
             except OSError as err:
-                self._state, self._error = "failed", f"Impossible de lancer Homebrew : {err}"
+                self._state, self._error = "failed", f"Could not start Homebrew: {err}"
                 proc = None
             else:
                 self._state = "running"
@@ -85,9 +85,9 @@ class Installer:
                 self._reader = threading.Thread(target=self._follow, args=(proc,), daemon=True)
                 self._reader.start()
         if proc:
-            self.log("Installation lancée", shlex.join(command))
+            self.log("Installation started", shlex.join(command))
         else:
-            self.log("L'installation a échoué", self._error, "error")
+            self.log("The installation failed", self._error, "error")
 
     def _follow(self, proc: subprocess.Popen) -> None:
         with proc.stdout:
@@ -101,19 +101,19 @@ class Installer:
             if self._cancelled:
                 self._state = "idle"
             elif code != 0:
-                self._state, self._error = "failed", f"Homebrew s'est arrêté avec le code {code}"
+                self._state, self._error = "failed", f"Homebrew stopped with code {code}"
             elif missing:
                 self._state = "failed"
-                self._error = f"Homebrew a terminé, mais {' et '.join(missing)} reste introuvable"
+                self._error = f"Homebrew finished, but {' and '.join(missing)} still cannot be found"
             else:
                 self._state = "done"
             state, error, tail = self._state, self._error, "\n".join(list(self._lines)[-5:])
         if state == "done":
-            self.log("Installation terminée", "ffmpeg et ffprobe trouvés")
+            self.log("Installation complete", "ffmpeg and ffprobe found")
         elif state == "failed":
-            self.log("L'installation a échoué", f"{error}\n{tail}".strip(), "error")
+            self.log("The installation failed", f"{error}\n{tail}".strip(), "error")
         else:
-            self.log("Installation annulée")
+            self.log("Installation cancelled")
 
     def cancel(self) -> None:
         """Stop brew and whatever it started. No effect if nothing is running."""

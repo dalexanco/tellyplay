@@ -106,22 +106,22 @@ class App:
 
     def device(self, body: dict) -> dict:
         if self.player.status()["phase"] in ACTIVE:
-            raise ApiError(409, "Arrête la lecture avant de changer de TV")
+            raise ApiError(409, "Stop playback before changing TV")
         self.store.choose_device(_text(body, "ip"))
         return self.status()
 
     def rescan(self, _) -> dict:
         if not self._scan.acquire(blocking=False):
-            raise ApiError(409, "Recherche déjà en cours")
+            raise ApiError(409, "A search is already running")
         try:
             devices = self.player.tv.scan([d["ip"] for d in self.store.devices])
         except (TvError, OSError) as err:
-            self.store.log("La recherche de TV a échoué", str(err), "error")
-            raise ApiError(502, "La recherche de TV a échoué", str(err)) from err
+            self.store.log("The TV search failed", str(err), "error")
+            raise ApiError(502, "The TV search failed", str(err)) from err
         finally:
             self._scan.release()
         self.store.set_devices(devices)
-        self.store.log(f"Recherche : {len(devices)} TV", ", ".join(f"{d['name']} ({d['ip']})" for d in devices))
+        self.store.log(f"Search: {len(devices)} TV(s)", ", ".join(f"{d['name']} ({d['ip']})" for d in devices))
         return {**self.status(), "found": len(devices)}
 
     def install(self, _) -> dict:
@@ -140,7 +140,7 @@ class App:
         path = media.canonical(_text(query, "path"))
         # Limited to files already analyzed or played: this route does not open arbitrary paths.
         if not (path in self._analyzed or self.store.file(path)) or not Path(path).is_file():
-            raise ApiError(404, "Fichier inconnu")
+            raise ApiError(404, "Unknown file")
         return media.frame(path, _number(query, "at", self.store.file(path).get("position", 0)), self.cfg)
 
     def forget(self, body: dict) -> dict:
@@ -149,16 +149,16 @@ class App:
 
     def clear_cache(self, _) -> dict:
         if self.player.status()["phase"] in ACTIVE:
-            raise ApiError(409, "Une lecture est en cours")
+            raise ApiError(409, "Something is playing")
         media.clear_cache(self.cfg)
-        self.store.log("Copies converties supprimées")
+        self.store.log("Converted copies deleted")
         return media.cache_size(self.cfg)
 
 
 def _text(body: dict, key: str) -> str:
     value = body.get(key)
     if not isinstance(value, str) or not value:
-        raise ApiError(400, f"Champ « {key} » manquant")
+        raise ApiError(400, f"Missing field \"{key}\"")
     return value
 
 
@@ -169,7 +169,7 @@ def _number(body: dict, key: str, default: float | None = None) -> float | None:
     try:
         return float(value)
     except (TypeError, ValueError) as err:
-        raise ApiError(400, f"Champ « {key} » invalide") from err
+        raise ApiError(400, f"Invalid field \"{key}\"") from err
 
 
 def make_server(app: App, port: int) -> ThreadingHTTPServer:
@@ -205,18 +205,18 @@ def make_server(app: App, port: int) -> ThreadingHTTPServer:
             length = self.headers.get("Content-Length") or "0"
             raw = self.rfile.read(min(int(length), 1_000_000)) if length.isdigit() else b""
             if not self._allowed():
-                return self._json(403, {"error": "Accès refusé"})
+                return self._json(403, {"error": "Access denied"})
             url = urlsplit(self.path)
             route = app.routes.get((self.command, url.path))
             if not route:
-                return self._json(404, {"error": "Route inconnue"})
+                return self._json(404, {"error": "Unknown route"})
             try:
                 if self.command == "GET":
                     args = {k: v[-1] for k, v in parse_qs(url.query).items()}
                 else:
                     args = json.loads(raw or b"{}")
                     if not isinstance(args, dict):
-                        raise ApiError(400, "Objet JSON attendu")
+                        raise ApiError(400, "JSON object expected")
                 result = route(args)
             except ApiError as err:
                 return self._json(err.status, {"error": str(err), "detail": err.detail})
@@ -225,10 +225,10 @@ def make_server(app: App, port: int) -> ThreadingHTTPServer:
             except (PlayerError, InstallError) as err:
                 return self._json(409, {"error": str(err)})
             except json.JSONDecodeError:
-                return self._json(400, {"error": "JSON invalide"})
+                return self._json(400, {"error": "Invalid JSON"})
             except Exception as err:
-                app.store.log("Erreur interne", f"{self.command} {url.path} : {type(err).__name__} : {err}", "error")
-                return self._json(500, {"error": "Erreur interne"})
+                app.store.log("Internal error", f"{self.command} {url.path}: {type(err).__name__}: {err}", "error")
+                return self._json(500, {"error": "Internal error"})
             if isinstance(result, bytes):
                 return self._send(200, result, "image/jpeg")
             return self._json(200, result)
@@ -259,8 +259,8 @@ def serve(cfg: Config, attached: bool = False) -> None:
         threading.Thread(target=lambda: (sys.stdin.buffer.read(), stop()), daemon=True).start()
     missing = cfg.missing()
     app.store.log(
-        "Daemon démarré",
-        f"{HOST}:{cfg.port}" + (f", introuvable : {', '.join(missing)}" if missing else ""),
+        "Daemon started",
+        f"{HOST}:{cfg.port}" + (f", not found: {', '.join(missing)}" if missing else ""),
         "warn" if missing else "info",
     )
     try:
@@ -268,4 +268,4 @@ def serve(cfg: Config, attached: bool = False) -> None:
     finally:
         app.installer.cancel()
         app.player.close()
-        app.store.log("Daemon arrêté")
+        app.store.log("Daemon stopped")

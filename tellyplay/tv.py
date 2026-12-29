@@ -68,7 +68,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
             self._load(device, file, title, at)
         except PyChromecastError as err:
             self.close()
-            raise TvError(f"{type(err).__name__} : {err}") from err
+            raise TvError(f"{type(err).__name__}: {err}") from err
         except BaseException:
             self.close()
             raise
@@ -80,7 +80,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
         if not uuid or not kind:  # TV given by its address only
             found = get_device_info(device["ip"])
             if not found:
-                raise TvError(f"Aucune TV à l'adresse {device['ip']}")
+                raise TvError(f"No TV at address {device['ip']}")
             uuid, name, model, kind = str(found.uuid), found.friendly_name, found.model_name, found.cast_type
         port = device.get("port") or 8009
         info = CastInfo({HostServiceInfo(device["ip"], port)}, UUID(uuid), model, name, device["ip"], port, kind, None)
@@ -89,7 +89,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
             cast.wait(timeout=timeout)
         except PyChromecastError as err:
             _disconnect(cast)
-            raise TvError(f"La TV {name or device['ip']} ne répond pas") from err
+            raise TvError(f"The TV {name or device['ip']} is not responding") from err
         return cast
 
     def _open_receiver(self) -> None:
@@ -101,7 +101,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
         deadline = time.monotonic() + 20
         while not self._receiver_ready():
             if time.monotonic() > deadline:
-                raise StartRefused("Le lecteur de la TV ne s'est pas ouvert")
+                raise StartRefused("The TV player did not open")
             time.sleep(0.05)
         # Otherwise pychromecast reopens the player on the TV at the slightest status request,
         # even when the user has just left it with the remote.
@@ -144,7 +144,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
                 return
             if not ours:
                 if self.started and status.content_id and state in ACTIVE_STATES:
-                    self._end("closed", "une autre vidéo a été lancée sur la TV")
+                    self._end("closed", "another video was started on the TV")
                 elif self.started:
                     self._absent(state)
                 return
@@ -168,12 +168,12 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
 
     def new_cast_status(self, status) -> None:
         if self._loaded and status and status.app_id != APP_MEDIA_RECEIVER:
-            self._end("closed", f"app active sur la TV : {status.display_name or status.app_id or 'aucune'}")
+            self._end("closed", f"active app on the TV: {status.display_name or status.app_id or 'none'}")
 
     def new_connection_status(self, status) -> None:
         if status.status in ("LOST", "FAILED", "DISCONNECTED"):
             with self._changed:
-                self._absent(f"connexion {status.status}")
+                self._absent(f"connection {status.status}")
 
     def _absent(self, why: str) -> None:
         with self._changed:
@@ -217,9 +217,9 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
                 self._changed.wait(seconds)
             now = time.monotonic()
             if self._absent_since and now - self._absent_since > self._grace:
-                self._end("lost", f"{self.detail}, sans retour en {self._grace:.0f} s")
+                self._end("lost", f"{self.detail}, not back after {self._grace:.0f} s")
             elif not self.started and now > self._load_until:
-                self._end("rejected", f"aucune image en {self._start_timeout:.0f} s, état {self._state}")
+                self._end("rejected", f"no picture after {self._start_timeout:.0f} s, state {self._state}")
 
     def refresh(self) -> None:
         """Ask for a fresh position; the answer arrives through new_media_status."""
@@ -232,11 +232,11 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
     # Commands
     def _command(self, name: str, *args) -> None:
         if self.ended or not self._receiver_ready():
-            raise TvError("La lecture n'est plus active sur la TV")
+            raise TvError("Playback is no longer active on the TV")
         try:
             getattr(self._cast.media_controller, name)(*args, timeout=8)
         except PyChromecastError as err:
-            raise TvError(f"{type(err).__name__} : {err}") from err
+            raise TvError(f"{type(err).__name__}: {err}") from err
 
     def pause(self) -> None:
         self._command("pause")
@@ -260,7 +260,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
             elif self._receiver_ready():
                 self._cast.media_controller.stop(timeout=8)
         except PyChromecastError as err:
-            raise TvError(f"{type(err).__name__} : {err}") from err
+            raise TvError(f"{type(err).__name__}: {err}") from err
 
     def close(self) -> None:
         with self._changed:

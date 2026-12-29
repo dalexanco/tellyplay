@@ -66,12 +66,12 @@ class Api(Case):
         self.assertEqual(self.call("GET", f"/events?since={events[-2]['id']}")["events"], events[-1:])
 
     def test_rescan(self):
-        self.assertEqual(self.call("POST", "/rescan", {})["devices"][0]["name"], "Fausse TV")
+        self.assertEqual(self.call("POST", "/rescan", {})["devices"][0]["name"], "Fake TV")
 
     def test_silent_tv_stays_listed(self):
         self.player.tv.found = []
         status = self.call("POST", "/rescan", {})
-        self.assertEqual((status["found"], [d["name"] for d in status["devices"]]), (0, ["Fausse TV"]))
+        self.assertEqual((status["found"], [d["name"] for d in status["devices"]]), (0, ["Fake TV"]))
 
     def test_errors(self):
         self.call("GET", "/nope", expect=404)
@@ -120,7 +120,7 @@ class Process(Case):
         self.tv.scenario = "reject"
         out = self.tellyplay(plain(), "--at", "0:10")
         self.assertEqual(out.returncode, 1)
-        self.assertIn("La TV n'a pas pu lire ce fichier", out.stderr)
+        self.assertIn("The TV could not play this file", out.stderr)
 
     def daemon_playing(self, *options, **popen):
         cmd = [sys.executable, "-m", "tellyplay", "daemon", *options]
@@ -134,7 +134,7 @@ class Process(Case):
             except urllib.error.URLError:
                 time.sleep(0.05)
         out = self.tellyplay(plain(), "--at", "0:20")
-        self.assertIn("confiée au daemon", out.stdout, out.stderr)
+        self.assertIn("handed over to the daemon", out.stdout, out.stderr)
         for _ in range(150):
             playback = json.loads(request(self.port, "GET", "/status")[1])["playback"]
             if playback["phase"] == "playing":

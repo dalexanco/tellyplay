@@ -11,8 +11,8 @@ export function FileScreen({ file: f }: { file: Analysis }) {
   return (
     <>
       <Row className="justify-between">
-        <Button kind="small" onClick={back}>{live ? "Retour à la lecture" : "Retour"}</Button>
-        <Button id="b-open" kind="small" onClick={open}>Ouvrir…</Button>
+        <Button kind="small" onClick={back}>{live ? "Back to playback" : "Back"}</Button>
+        <Button id="b-open" kind="small" onClick={open}>Open…</Button>
       </Row>
       <Stage
         path={f.path}
@@ -22,11 +22,11 @@ export function FileScreen({ file: f }: { file: Analysis }) {
       >
         <Advice file={f} />
         {f.audio.length > 1 && f.verdict !== "unsupported" && <AudioChoice file={f} />}
-        {live && <p className="text-[13.5px] text-soft">Remplacera la lecture en cours.</p>}
+        {live && <p className="text-[13.5px] text-soft">Will replace what is playing.</p>}
         <Row><Choices file={f} /></Row>
       </Stage>
       <section>
-        <Button kind="link" aria-expanded={details} onClick={toggleDetails}>{details ? "Masquer le détail" : "Détail du fichier"}</Button>
+        <Button kind="link" aria-expanded={details} onClick={toggleDetails}>{details ? "Hide details" : "File details"}</Button>
         {details && <Details file={f} />}
       </section>
     </>
@@ -46,26 +46,26 @@ function Advice({ file: f }: { file: Analysis }) {
 
   if (f.verdict === "unsupported") {
     const found = f.checks.find((c) => c.blocking)?.found ?? "";
-    return <Say tone="bad" title="Cette vidéo ne peut pas être lue">Elle est en {found}. tellyplay ne gère que le H.264 8 bits et ne réencode pas l'image.</Say>;
+    return <Say tone="bad" title="This video cannot be played">It is {found}. tellyplay only handles 8-bit H.264 and does not re-encode the picture.</Say>;
   }
   if (outcome?.phase === "cut") {
-    return <Say tone="bad" title={outcome.message ?? "Lecture coupée"}>Tu peux reprendre où tu en étais.</Say>;
+    return <Say tone="bad" title={outcome.message ?? "Playback cut off"}>You can resume where you left off.</Say>;
   }
   if (outcome?.phase === "rejected") {
     return (
-      <Say tone="bad" title="La TV n'a pas pu lire ce fichier">
-        {rawRejected ? "Il a été envoyé sans conversion. Une copie convertie devrait passer." : "Le détail de l'erreur est dans Activité."}
+      <Say tone="bad" title="The TV could not play this file">
+        {rawRejected ? "It was sent without conversion. A converted copy should work." : "The error details are in Activity."}
       </Say>
     );
   }
   if (outcome?.phase === "error") {
-    return <Say tone="bad" title={outcome.message ?? "La lecture a échoué"}>Le détail est dans Activité.</Say>;
+    return <Say tone="bad" title={outcome.message ?? "Playback failed"}>The details are in Activity.</Say>;
   }
-  if (!status?.device) return <Say tone="bad" title="Aucune TV choisie">Allume-la, puis lance la recherche.</Say>;
-  if (f.verdict === "compatible") return <Verdict tone="good">Compatible, lecture directe</Verdict>;
-  if (f.ready) return <Verdict tone="good">Copie déjà prête</Verdict>;
-  const fixes = f.checks.filter((c) => c.fix).map((c) => `${c.name} : ${lower(c.fix)}`);
-  return <Say tone="warn" title="Une copie sera préparée">{fixes.map((t, i) => (i ? lower(t) : t)).join(" ; ")}. L'image n'est pas réencodée.</Say>;
+  if (!status?.device) return <Say tone="bad" title="No TV chosen">Turn it on, then start the search.</Say>;
+  if (f.verdict === "compatible") return <Verdict tone="good">Compatible, plays as is</Verdict>;
+  if (f.ready) return <Verdict tone="good">Copy already prepared</Verdict>;
+  const fixes = f.checks.filter((c) => c.fix).map((c) => `${c.name}: ${lower(c.fix)}`);
+  return <Say tone="warn" title="A copy will be prepared">{fixes.map((t, i) => (i ? lower(t) : t)).join("; ")}. The picture is not re-encoded.</Say>;
 }
 
 const Say = ({ tone, title, children }: { tone: "bad" | "warn"; title: string; children: ReactNode }) => (
@@ -79,31 +79,31 @@ const Say = ({ tone, title, children }: { tone: "bad" | "warn"; title: string; c
 function Choices({ file: f }: { file: Analysis }) {
   const { outcome, status, scanning, open, scan, play, selectTab } = useApp();
   const rawRejected = useRawRejected(f);
-  if (f.verdict === "unsupported") return <Button id="b-open" onClick={open}>Ouvrir un autre fichier…</Button>;
+  if (f.verdict === "unsupported") return <Button id="b-open" onClick={open}>Open another file…</Button>;
 
   const started = f.position >= 1;
   const failed = outcome?.phase === "rejected" || outcome?.phase === "error";
-  const label = rawRejected ? "Convertir et lire"
-    : failed ? "Réessayer"
-    : started ? `Reprendre à ${clock(f.position)}` : "Lire sur la TV";
+  const label = rawRejected ? "Convert and play"
+    : failed ? "Try again"
+    : started ? `Resume at ${clock(f.position)}` : "Play on TV";
   return (
     <>
       {status?.device
         ? <Button kind="main" onClick={() => play(f.path)}>{label}</Button>
-        : <Button kind="main" disabled={scanning} onClick={scan}>{scanning ? "Recherche…" : "Chercher la TV"}</Button>}
-      {!failed && started && <Button disabled={!status?.device} onClick={() => play(f.path, { at: 0 })}>Depuis le début</Button>}
-      {failed && !rawRejected && <Button onClick={() => selectTab("log")}>Voir l'activité</Button>}
+        : <Button kind="main" disabled={scanning} onClick={scan}>{scanning ? "Searching…" : "Find the TV"}</Button>}
+      {!failed && started && <Button disabled={!status?.device} onClick={() => play(f.path, { at: 0 })}>From the start</Button>}
+      {failed && !rawRejected && <Button onClick={() => selectTab("log")}>View activity</Button>}
     </>
   );
 }
 
-const SOUND: Record<number, string> = { 1: "mono", 2: "stéréo", 6: "5.1", 8: "7.1" };
+const SOUND: Record<number, string> = { 1: "mono", 2: "stereo", 6: "5.1", 8: "7.1" };
 
 function AudioChoice({ file: f }: { file: Analysis }) {
   const { prepare } = useApp();
   return (
     <label className="grid w-full gap-1 text-[13.5px] text-soft">
-      Langue
+      Language
       <select
         value={f.audio_index}
         onChange={(e) => prepare(f.path, Number(e.target.value))}
@@ -112,9 +112,9 @@ function AudioChoice({ file: f }: { file: Analysis }) {
         {f.audio.map((t, i) => (
           <option key={i} value={i}>
             {[
-              language(t.language) || `Piste ${i + 1}`,
+              language(t.language) || `Track ${i + 1}`,
               t.title,
-              `${t.codec.toUpperCase()} ${SOUND[t.channels] ?? `${t.channels} canaux`}`,
+              `${t.codec.toUpperCase()} ${SOUND[t.channels] ?? `${t.channels} channels`}`,
             ].filter(Boolean).join(", ")}
           </option>
         ))}
@@ -133,12 +133,12 @@ function Details({ file: f }: { file: Analysis }) {
           <div key={i} className="grid grid-cols-[110px_1fr_1fr] gap-3 border-b border-line py-2">
             <dt className="text-soft">{c.name}</dt>
             <dd>{c.found}</dd>
-            <dd className="font-semibold">{c.fix || "Inchangé"}</dd>
+            <dd className="font-semibold">{c.fix || "Unchanged"}</dd>
           </div>
         ))}
       </dl>
       {f.verdict === "convert" && !f.ready && status?.device && (
-        <Button kind="link" onClick={() => play(f.path, { convert: false })}>Envoyer sans convertir, pour essayer</Button>
+        <Button kind="link" onClick={() => play(f.path, { convert: false })}>Send without converting, as a try</Button>
       )}
     </>
   );

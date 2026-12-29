@@ -9,10 +9,10 @@ export function Home() {
     <>
       <DropZone />
       <section>
-        <h2 className="mb-1 font-semibold">Reprendre</h2>
+        <h2 className="mb-1 font-semibold">Continue watching</h2>
         {recents.length
           ? <ul>{recents.map((r) => <RecentItem key={r.path} recent={r} />)}</ul>
-          : <p className="text-soft">Les vidéos commencées apparaîtront ici.</p>}
+          : <p className="text-soft">Videos you have started will show up here.</p>}
       </section>
     </>
   );
@@ -27,30 +27,30 @@ function DropZone() {
         <path d="M20 46h22M31 30V13m-8 7 8-8 8 8" />
       </svg>
       <div className="flex-[1_1_220px]">
-        <b className="block text-[20px]">Dépose une vidéo ici</b>
-        <span className="text-soft">MP4 ou MKV. L'original n'est jamais modifié.</span>
+        <b className="block text-[20px]">Drop a video here</b>
+        <span className="text-soft">MP4 or MKV. The original is never modified.</span>
       </div>
-      <Button id="b-open" kind="main" disabled={!online} onClick={open}>Ouvrir…</Button>
+      <Button id="b-open" kind="main" disabled={!online} onClick={open}>Open…</Button>
     </section>
   );
 }
 
 function RecentItem({ recent: r }: { recent: Recent }) {
   const { online, status, prepare, play, forget } = useApp();
-  const left = `Reste ${length(r.duration - r.position)}${r.watched ? `, vu ${day(r.watched)}` : ""}`;
+  const left = `${length(r.duration - r.position)} left${r.watched ? `, watched ${day(r.watched)}` : ""}`;
   return (
     <li className="grid grid-cols-[112px_1fr_auto] items-center gap-4 border-t border-line py-2.75 max-sm:grid-cols-[84px_1fr]">
       <Frame src={r.exists ? api.frame(r.path, r.position) : undefined} />
       <Button kind="title" disabled={!r.exists} onClick={() => prepare(r.path)}>
         <b>{r.title}</b>
-        <span className="text-soft">{r.exists ? left : "Fichier introuvable"}</span>
+        <span className="text-soft">{r.exists ? left : "File not found"}</span>
         <Progress percent={Math.min(100, (r.position / r.duration) * 100 || 0)} className="mt-1.75 h-1.25 max-w-65 rounded-[3px]" />
       </Button>
       <Row className="max-sm:col-start-2">
         {r.exists && (
-          <Button disabled={!online || !status?.device} onClick={() => play(r.path)}>Reprendre à {clock(r.position)}</Button>
+          <Button disabled={!online || !status?.device} onClick={() => play(r.path)}>Resume at {clock(r.position)}</Button>
         )}
-        <Button kind="quiet" aria-label={`Retirer ${r.title} de la liste`} title="Retirer de la liste" onClick={() => forget(r.path)}>✕</Button>
+        <Button kind="quiet" aria-label={`Remove ${r.title} from the list`} title="Remove from the list" onClick={() => forget(r.path)}>✕</Button>
       </Row>
     </li>
   );

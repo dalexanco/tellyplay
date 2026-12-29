@@ -75,10 +75,10 @@ async function call<T>(method: string, route: string, body?: object): Promise<T>
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Offline("Le daemon ne répond pas");
+    throw new Offline("The daemon is not responding");
   }
   const data = await answer.json();
-  if (!answer.ok) throw new ApiError(data.error ?? `Erreur ${answer.status}`);
+  if (!answer.ok) throw new ApiError(data.error ?? `Error ${answer.status}`);
   return data as T;
 }
 

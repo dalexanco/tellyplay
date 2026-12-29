@@ -22,7 +22,7 @@ def _only_local(name: str) -> None:
 
     def guarded(self, *args):
         if self.family != socket.AF_UNIX and args[-1][0] not in ("127.0.0.1", "localhost", "::1"):
-            raise AssertionError(f"Connexion hors de cette machine interdite dans les tests : {args[-1]}")
+            raise AssertionError(f"Connections leaving this machine are blocked in tests: {args[-1]}")
         return original(self, *args)
 
     setattr(socket.socket, name, guarded)
@@ -104,7 +104,7 @@ class Case(unittest.TestCase):
             if state["phase"] == phase:
                 return state
             time.sleep(0.02)
-        self.fail(f"« {phase} » jamais atteint : {state}, {self.store.events()[-3:]}")
+        self.fail(f"\"{phase}\" never reached: {state}, {self.store.events()[-3:]}")
 
     def messages(self, level: str | None = None) -> str:
         return "\n".join(f"{e['message']} | {e['detail']}" for e in self.store.events() if level in (None, e["level"]))

@@ -74,7 +74,7 @@ open dist/tellyplay.app
 ```
 
 On startup, the app checks that nothing is missing. If Python, ffmpeg or the `.venv` environment is not there, an assistant shows
-the command that fixes it and only runs it if you click **Installer** (install). Only Homebrew has to be installed separately,
+the command that fixes it and only runs it if you click **Install**. Only Homebrew has to be installed separately,
 from [brew.sh](https://brew.sh).
 
 > [!IMPORTANT]
@@ -82,13 +82,11 @@ from [brew.sh](https://brew.sh).
 
 ## Usage
 
-The app and the command are in French for now.
-
 ### In the window
 
 1. Choose your TV, at the top right.
-2. Drop a video, or click **Ouvrir…** (open).
-3. Click **Lire sur la TV** (play on the TV).
+2. Drop a video, or click **Open…**.
+3. Click **Play on TV**.
 
 Closing the window only hides it: the film goes on, and the Dock icon brings the window back. Quitting the app stops the film and
 keeps the position.
@@ -143,7 +141,7 @@ The TV sometimes refuses to open the player even though it is visible: tellyplay
 
 Everything stays on the Mac:
 
-- `~/Library/Caches/tellyplay`: the copies, which you can delete from the **Activité** (activity) page;
+- `~/Library/Caches/tellyplay`: the copies, which you can delete from the **Activity** page;
 - `~/Library/Application Support/tellyplay`: the positions, the chosen TV and the log.
 
 ## Limitations
@@ -152,7 +150,7 @@ One TV at a time, on Mac only. The picture is not re-encoded, and subtitles are 
 
 ## Contributing
 
-For a problem or an idea, open an [issue](../../issues), with the log from the **Activité** page if playback fails. Read it first:
+For a problem or an idea, open an [issue](../../issues), with the log from the **Activity** page if playback fails. Read it first:
 it contains file names and your TV's address. The code, the API and the tests are described in
 [docs/development.md](docs/development.md).
 

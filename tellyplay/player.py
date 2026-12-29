@@ -63,10 +63,10 @@ class Player:
         """`at` is None: resume at the last recorded position."""
         path = media.canonical(path)
         if not Path(path).is_file():
-            raise PlayerError("Fichier introuvable")
+            raise PlayerError("File not found")
         device = self.store.choose_device(ip) if ip else self.store.device
         if not device:
-            raise PlayerError("Aucune TV choisie")
+            raise PlayerError("No TV chosen")
         if audio is None:
             audio = self.store.file(path).get("audio", 0)
         with self._start_lock:
@@ -86,7 +86,7 @@ class Player:
             job.cancel.set()
             job.thread.join(30)
             if job.thread.is_alive():
-                raise PlayerError("La lecture précédente ne s'arrête pas")
+                raise PlayerError("The previous playback does not stop")
 
     def close(self) -> None:
         """Before shutting down: the file will no longer be served, so give the TV back."""
@@ -102,7 +102,7 @@ class Player:
     def control(self, action: str, value: float | None = None) -> None:
         job, phase = self._job, self.status()["phase"]
         if not job or phase not in ACTIVE:
-            raise PlayerError("Aucune lecture en cours")
+            raise PlayerError("Nothing is playing")
         if action == "stop":
             job.quit_app = True
             job.cancel.set()
@@ -110,7 +110,7 @@ class Player:
             return
         session = job.session
         if phase not in ("playing", "paused") or not session:
-            raise PlayerError("La lecture n'a pas encore démarré")
+            raise PlayerError("Playback has not started yet")
         try:
             if action == "pause":
                 session.pause()
@@ -118,15 +118,15 @@ class Player:
                 session.resume()
             elif action in ("seek", "skip"):
                 if value is None:
-                    raise PlayerError("Position manquante")
+                    raise PlayerError("Missing position")
                 target = value if action == "seek" else self._position(job) + value
                 limit = (self._state.get("duration") or target + 1) - 1
                 session.seek(max(0.0, min(target, limit)))
             else:
-                raise PlayerError("Commande inconnue")
+                raise PlayerError("Unknown command")
         except TvError as err:
-            self.store.log("La TV n'a pas répondu à la commande", f"{action} : {err}", "warn")
-            raise PlayerError("La TV n'a pas répondu") from err
+            self.store.log("The TV did not answer the command", f"{action}: {err}", "warn")
+            raise PlayerError("The TV did not answer") from err
         self.store.update_file(job.path, position=self._position(job))
 
     # Course of a playback
@@ -137,11 +137,11 @@ class Player:
             self._cast(job, info, file)
         except Cancelled:
             self._set(job, phase="idle")
-            self.store.log(f"Préparation annulée : {Path(job.path).name}")
+            self.store.log(f"Preparation cancelled: {Path(job.path).name}")
         except (MediaError, TvError) as err:
             self._fail(job, "error", str(err), getattr(err, "detail", ""))
         except Exception as err:  # a bug must not leave the window stuck on "in progress"
-            self._fail(job, "error", "Erreur interne", f"{type(err).__name__} : {err}")
+            self._fail(job, "error", "Internal error", f"{type(err).__name__}: {err}")
 
     def _fail(self, job: _Job, phase: str, message: str, detail: str = "") -> None:
         self._set(job, phase=phase, message=message)
@@ -150,7 +150,7 @@ class Player:
     def _prepare(self, job: _Job, info: Analysis) -> str:
         if info.verdict == "unsupported":
             blocking = next(c for c in info.checks if c.blocking)
-            raise MediaError("Vidéo non prise en charge", f"{Path(job.path).name} : {blocking.found}")
+            raise MediaError("Video not supported", f"{Path(job.path).name}: {blocking.found}")
         self.store.update_file(
             job.path, title=info.title, duration=info.duration, audio=job.audio, verdict=info.verdict
         )
@@ -158,15 +158,15 @@ class Player:
         if info.verdict == "compatible":
             return job.path
         if not job.convert:
-            self.store.log("Envoi sans conversion, la TV peut le refuser", Path(job.path).name, "warn")
+            self.store.log("Sending without conversion, the TV may refuse it", Path(job.path).name, "warn")
             return job.path
         copy = media.copy_path(job.path, job.audio, self.cfg)
         if not copy.exists():
             self._set(job, phase="converting", progress=0.0)
-            fixes = ", ".join(f"{c.name.lower()} : {c.fix}" for c in info.checks if c.fix)
-            self.store.log(f"Préparation d'une copie : {info.title}", fixes)
+            fixes = ", ".join(f"{c.name.lower()}: {c.fix}" for c in info.checks if c.fix)
+            self.store.log(f"Preparing a copy: {info.title}", fixes)
             media.convert(info, self.cfg, lambda p: self._set(job, progress=round(p, 3)), job.cancel)
-            self.store.log("Copie prête", str(copy))
+            self.store.log("Copy ready", str(copy))
         return str(copy)
 
     def _cast(self, job: _Job, info: Analysis, file: str) -> None:
@@ -195,12 +195,12 @@ class Player:
                 return self.tv.cast(job.device, file, info.title, start)
             except StartRefused as err:
                 if attempt == self.cfg.start_attempts:
-                    raise MediaError("La TV refuse d'ouvrir le lecteur", str(err)) from err
-                self.store.log("La TV a refusé d'ouvrir le lecteur, nouvel essai", str(err), "warn")
+                    raise MediaError("The TV refuses to open the player", str(err)) from err
+                self.store.log("The TV refused to open the player, trying again", str(err), "warn")
                 job.cancel.wait(self.cfg.retry_seconds)
             except TvError as err:
-                raise MediaError("La TV ne répond pas", str(err)) from err
-        raise AssertionError("inatteignable")
+                raise MediaError("The TV is not responding", str(err)) from err
+        raise AssertionError("unreachable")
 
     @staticmethod
     def _keep_awake() -> subprocess.Popen | None:
@@ -218,7 +218,7 @@ class Player:
             if session.started and not announced:
                 announced = True
                 self._set(job, phase="playing")
-                self.store.log(f"Lecture lancée sur {job.device['name']}", f"position {hms(session.position())}")
+                self.store.log(f"Playback started on {job.device['name']}", f"position {hms(session.position())}")
             if announced and not session.ended and time.monotonic() - saved_at >= self.cfg.poll_seconds:
                 saved_at = time.monotonic()
                 self.store.update_file(job.path, position=self._position(job), watched=time.time())
@@ -227,29 +227,29 @@ class Player:
             try:
                 session.stop(job.quit_app)
             except TvError as err:
-                self.store.log("La TV n'a pas confirmé l'arrêt", str(err), "warn")
+                self.store.log("The TV did not confirm the stop", str(err), "warn")
 
     def _conclude(self, job: _Job, info: Analysis, session: Session) -> None:
         position, reason = self._position(job), session.ended
-        detail = f"{reason} : {session.detail}, {session.requests} requête(s) reçue(s)"
+        detail = f"{reason}: {session.detail}, {session.requests} request(s) received"
         if session.started:
             self.store.update_file(job.path, position=position, watched=time.time())
         near_end = info.duration and position >= info.duration - max(10.0, self.cfg.poll_seconds)
         if not reason:
             self._set(job, phase="stopped", position=position)
-            self.store.log("Lecture arrêtée", f"position {hms(position)}")
+            self.store.log("Playback stopped", f"position {hms(position)}")
         elif reason == "finished" or (session.started and near_end):
             self.store.update_file(job.path, position=0)
             self._set(job, phase="finished", position=info.duration)
-            self.store.log(f"Lecture terminée : {info.title}")
+            self.store.log(f"Playback finished: {info.title}")
         elif reason == "rejected":
-            self._fail(job, "rejected", "La TV n'a pas pu lire ce fichier", detail)
+            self._fail(job, "rejected", "The TV could not play this file", detail)
         elif not session.started:
-            self._fail(job, "error", "La lecture n'a pas démarré", detail)
+            self._fail(job, "error", "Playback did not start", detail)
         elif reason in ("stopped", "closed"):
             # Probably someone using the remote: not a failure.
-            self._set(job, phase="cut", position=position, message="Lecture quittée depuis la TV")
-            self.store.log(f"Lecture quittée depuis la TV, position gardée à {hms(position)}", detail, "warn")
+            self._set(job, phase="cut", position=position, message="Playback left from the TV")
+            self.store.log(f"Playback left from the TV, position kept at {hms(position)}", detail, "warn")
         else:
             self._set(job, position=position)
-            self._fail(job, "cut", f"Lecture coupée, position gardée à {hms(position)}", detail)
+            self._fail(job, "cut", f"Playback cut off, position kept at {hms(position)}", detail)

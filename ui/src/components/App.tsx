@@ -35,22 +35,22 @@ export function App() {
 
 function Content() {
   const { online, starting, tab, notice, setup, start, dismiss } = useApp();
-  if (starting && !online && !setup.visible) return <p className="text-soft" role="status">Démarrage…</p>;
+  if (starting && !online && !setup.visible) return <p className="text-soft" role="status">Starting…</p>;
   return (
     <>
       {tab === "main" && !online && !setup.visible && (
         <Alert>
           <div className="flex-[1_1_280px]">
-            <b className="block">Le daemon s'est arrêté</b>
-            <span>Sans lui, rien ne peut être lu.</span>
+            <b className="block">The daemon has stopped</b>
+            <span>Without it, nothing can be played.</span>
           </div>
-          <Button id="b-start" onClick={start}>Relancer</Button>
+          <Button id="b-start" onClick={start}>Restart</Button>
         </Alert>
       )}
       {notice && (
         <Alert role="alert">
           <span>{notice}</span>
-          <Button kind="small" onClick={dismiss}>Fermer</Button>
+          <Button kind="small" onClick={dismiss}>Close</Button>
         </Alert>
       )}
       {tab === "log" ? <Activity /> : setup.visible ? <Setup /> : <Screen />}
@@ -63,7 +63,7 @@ function Screen() {
   const { online, playback, loading, file } = useApp();
   if (!online) return <Home />;
   if (isBusy(playback)) return <Preparing />;
-  if (loading) return <p className="font-semibold" role="status">Analyse de {fileName(loading)}…</p>;
+  if (loading) return <p className="font-semibold" role="status">Analyzing {fileName(loading)}…</p>;
   if (file) return <FileScreen file={file} />;
   if (isLive(playback)) return <Player />;
   return <Home />;

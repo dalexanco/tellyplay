@@ -22,7 +22,7 @@ class Store:
             # Set the damaged file aside rather than overwriting the positions.
             broken = self.path.with_name(f"state.broken-{int(time.time())}.json")
             self.path.replace(broken)
-            self.log("État illisible, reparti de zéro", str(broken), "warn")
+            self.log("Unreadable state, starting from scratch", str(broken), "warn")
 
     def _save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
