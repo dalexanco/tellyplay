@@ -28,6 +28,10 @@ pnpm dev        # in a browser, without the open dialog or file drop
 `injectGlobals` is essential in `neutralino.config.json`: without it, the page built by Vite has no access to any native
 function and believes it is running in a browser.
 
+On macOS, Neutralino 6.11 only emits `filesDropped` for a drop on the title bar: the web view takes the drags over the page
+([neutralinojs#1845](https://github.com/neutralinojs/neutralinojs/pull/1845), not merged). The page gets the drop but no path,
+so `ui/src/native.ts` reads it from the macOS drag pasteboard with `osascript`.
+
 ## Setup assistant
 
 If ffmpeg, Homebrew, Python or the `.venv` is missing, an assistant appears at startup: it shows the command to run and only

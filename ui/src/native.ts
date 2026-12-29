@@ -7,6 +7,7 @@ export const available = native;
 
 export function start(onFiles: (paths: string[]) => void, onOpen: () => void, onDaemonExit: () => void): void {
   // Neutralino dispatches its events on window: the full path is in detail.
+  // On macOS it only does so for a drop on the title bar, see below for the page.
   window.addEventListener("filesDropped", (e) => {
     const detail = (e as CustomEvent).detail;
     const paths = Array.isArray(detail) ? detail : (detail?.files ?? detail?.paths ?? []);
@@ -14,6 +15,11 @@ export function start(onFiles: (paths: string[]) => void, onOpen: () => void, on
   });
   if (!native) return;
   init();
+  // The web view takes the drags over the page before Neutralino sees them. The page gets the
+  // drop, but without any path: macOS still has it.
+  window.addEventListener("drop", (e) => {
+    if (e.dataTransfer?.types.includes("Files")) void draggedPaths().then(onFiles);
+  });
   // Closing only hides: quitting would stop the daemon, and therefore the film.
   // Clicking the Dock icon reopens the window; Neutralino takes care of it.
   // No menu bar icon: with one, Neutralino 6.11 crashes on quit (os::cleanupTray).
@@ -77,6 +83,19 @@ async function spawn(command: string, onOutput: (text: string) => void, onExit: 
 }
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
+
+/** Paths of the files of the last drag, kept by macOS on a pasteboard of its own. Constant script. */
+async function draggedPaths(): Promise<string[]> {
+  const script = `ObjC.import("AppKit");
+    const list = $.NSPasteboard.pasteboardWithName($.NSPasteboardNameDrag).propertyListForType("NSFilenamesPboardType");
+    JSON.stringify(ObjC.deepUnwrap(list) || [])`;
+  let output = "";
+  await new Promise<void>((done, fail) => {
+    spawn(`exec /usr/bin/osascript -l JavaScript -e ${quote(script)} 2>/dev/null`,
+      (text) => (output += text), () => done()).catch(fail);
+  });
+  return output ? JSON.parse(output) : [];
+}
 
 let daemon: number | null = null;
 let daemonExit = () => {};
