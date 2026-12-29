@@ -75,6 +75,7 @@ class Player:
             with self._lock:
                 self._job = job
                 self._state = {"phase": "analyzing", "path": path, "title": media.clean_title(path), "device": device}
+                self._state["position"] = at if at is not None else self.store.file(path).get("position", 0)
             job.thread = threading.Thread(target=self._run, args=(job,), daemon=True)
             job.thread.start()
 

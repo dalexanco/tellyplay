@@ -26,7 +26,9 @@ class Playing(Case):
 
     def test_subtitled_file_is_converted_then_resumed(self):
         self.store.update_file(subtitled(), position=20)
-        state = self.start(subtitled())
+        self.player.play(subtitled())
+        self.assertEqual(self.player.status()["position"], 20)  # connue dès la préparation, pour l'image de repère
+        state = self.until("playing")
         copy = next(self.cfg.cache_dir.glob("*.mp4"))
         self.assertEqual(self.tv.downloads[0][1], copy.stat().st_size)
         self.assertEqual(self.sent("LOAD")[0]["currentTime"], 20)
