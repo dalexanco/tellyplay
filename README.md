@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="design/icon.svg" alt="Icône de tvcast : deux triangles de lecture emboîtés" width="180">
+<img src="design/icon.svg" alt="Icône de tellyplay : deux triangles de lecture emboîtés" width="180">
 
-# tvcast
+# tellyplay
 
 **Dépose une vidéo sur ton Mac, regarde-la sur ta TV.**
 
@@ -12,21 +12,21 @@ Le bon format, la bonne langue, et la lecture reprend là où tu t'étais arrêt
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/captures/lecture-sombre.png">
-  <img src="docs/captures/lecture-clair.png" alt="tvcast pendant la lecture d'un film : image, temps restant, barre de position, pause et sauts de 30 secondes" width="760">
+  <img src="docs/captures/lecture-clair.png" alt="tellyplay pendant la lecture d'un film : image, temps restant, barre de position, pause et sauts de 30 secondes" width="760">
 </picture>
 
 </div>
 
-## Pourquoi tvcast
+## Pourquoi tellyplay
 
 Envoyer un fichier vidéo à une TV Google TV peut échouer sans explication : il suffit de sous-titres intégrés à un MP4.
-tvcast vérifie le fichier avant de l'envoyer et corrige ce qui bloque.
+tellyplay vérifie le fichier avant de l'envoyer et corrige ce qui bloque.
 
 - **Prêt pour la TV** : si besoin, une copie compatible est préparée. L'image n'est pas réencodée et l'original n'est jamais modifié.
 - **Reprise** : la position est gardée, même si la lecture est coupée ou quittée depuis la télécommande.
 - **Choix de la langue** : pour les fichiers qui ont plusieurs pistes audio.
 - **Tout en local** : du Mac à la TV, sans compte ni serveur média.
-- **Fenêtre ou terminal** : une app Mac, et la commande `tvcast`.
+- **Fenêtre ou terminal** : une app Mac, et la commande `tellyplay`.
 
 <table>
   <tr>
@@ -58,8 +58,8 @@ Il faut un Mac et une TV Google TV, ou avec Chromecast intégré, sur le même r
 - pour la fenêtre, Node.js 22.12 ou plus récent et [pnpm](https://pnpm.io/fr/installation).
 
 ```sh
-git clone https://github.com/dalexanco/tvcast.git
-cd tvcast
+git clone https://github.com/dalexanco/tellyplay.git
+cd tellyplay
 python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
@@ -70,8 +70,12 @@ Puis, pour construire l'app Mac :
 cd ui
 pnpm install
 pnpm app
-open dist/tvcast.app
+open dist/tellyplay.app
 ```
+
+Au démarrage, l'app vérifie qu'il ne manque rien. Si Python, ffmpeg ou l'environnement `.venv` est absent, un assistant montre la
+commande qui règle le problème et ne la lance que si tu cliques sur « Installer ». Seul Homebrew s'installe à part, depuis
+[brew.sh](https://brew.sh/fr).
 
 > [!IMPORTANT]
 > L'app utilise le dossier du dépôt pour fonctionner. Si tu le déplaces, relance `pnpm app`.
@@ -94,11 +98,11 @@ Depuis le dossier du dépôt :
 ```sh
 source .venv/bin/activate
 
-tvcast scan                         # cherche les TV et retient la seule trouvée
-tvcast film.mkv                     # lit, en proposant de reprendre
-tvcast film.mkv --at 12:30          # commence à 12 min 30 s
-tvcast film.mkv --audio 1           # deuxième piste audio
-tvcast film.mkv --check             # analyse seulement, sans parler à la TV
+tellyplay scan                         # cherche les TV et retient la seule trouvée
+tellyplay film.mkv                     # lit, en proposant de reprendre
+tellyplay film.mkv --at 12:30          # commence à 12 min 30 s
+tellyplay film.mkv --audio 1           # deuxième piste audio
+tellyplay film.mkv --check             # analyse seulement, sans parler à la TV
 ```
 
 Si l'app est ouverte, la commande lui confie la lecture et rend la main.
@@ -129,7 +133,7 @@ Constaté sur une TV Google TV :
 - un MP4 avec des sous-titres `mov_text` n'est pas lu, le même fichier sans eux l'est ;
 - jamais testés seuls : AAC 5.1, AC3 dans un MP4, MKV envoyé directement, HEVC et 10 bits.
 
-La TV refuse parfois d'ouvrir le lecteur alors qu'elle est bien visible : tvcast essaie trois fois.
+La TV refuse parfois d'ouvrir le lecteur alors qu'elle est bien visible : tellyplay essaie trois fois.
 
 </details>
 
@@ -137,8 +141,8 @@ La TV refuse parfois d'ouvrir le lecteur alors qu'elle est bien visible : tvcast
 
 Tout reste sur le Mac :
 
-- `~/Library/Caches/tvcast` : les copies, à vider depuis la page Activité ;
-- `~/Library/Application Support/tvcast` : les positions, la TV choisie et le journal.
+- `~/Library/Caches/tellyplay` : les copies, à vider depuis la page Activité ;
+- `~/Library/Application Support/tellyplay` : les positions, la TV choisie et le journal.
 
 ## Limites
 
@@ -152,7 +156,7 @@ avant : il contient des noms de fichiers et l'adresse de ta TV. Le code, l'API e
 
 ## Crédits
 
-tvcast s'appuie sur [PyChromecast](https://github.com/home-assistant-libs/pychromecast), [FFmpeg](https://ffmpeg.org) et
+tellyplay s'appuie sur [PyChromecast](https://github.com/home-assistant-libs/pychromecast), [FFmpeg](https://ffmpeg.org) et
 [Neutralinojs](https://neutralino.js.org). Les captures montrent [Sintel](https://durian.blender.org) et
 [Big Buck Bunny](https://peach.blender.org), © Blender Foundation, sous licence
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { clock, fileName, length } from "../format";
-import { useApp, usePosition } from "../useTvcast";
+import { useApp, usePosition } from "../useTellyplay";
 import { Button, Row, Stage, Verdict } from "./ui";
 
 export function Player() {
@@ -11,7 +11,7 @@ export function Player() {
     <>
       <Stage path={path} at={frame.path === path ? frame.at : 0} title={p.title ?? ""} sub={fileName(path)}>
         <Verdict tone={paused ? "plain" : "good"}>{paused ? "En pause" : "En lecture"} sur {p.device?.name ?? "la TV"}</Verdict>
-        <p className="text-soft">Reste <TimeLeft />. Tu peux fermer la fenêtre, mais pas quitter tvcast.</p>
+        <p className="text-soft">Reste <TimeLeft />. Tu peux fermer la fenêtre, mais pas quitter tellyplay.</p>
       </Stage>
       <SeekBar />
       <Row>

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Analysis } from "../api";
 import { clock, fileName, language, length, lower, size } from "../format";
 import { isLive, previewAt } from "../state";
-import { useApp } from "../useTvcast";
+import { useApp } from "../useTellyplay";
 import { Button, Row, Stage, Verdict } from "./ui";
 
 export function FileScreen({ file: f }: { file: Analysis }) {
@@ -46,7 +46,7 @@ function Advice({ file: f }: { file: Analysis }) {
 
   if (f.verdict === "unsupported") {
     const found = f.checks.find((c) => c.blocking)?.found ?? "";
-    return <Say tone="bad" title="Cette vidéo ne peut pas être lue">Elle est en {found}. tvcast ne gère que le H.264 8 bits et ne réencode pas l'image.</Say>;
+    return <Say tone="bad" title="Cette vidéo ne peut pas être lue">Elle est en {found}. tellyplay ne gère que le H.264 8 bits et ne réencode pas l'image.</Say>;
   }
   if (outcome?.phase === "cut") {
     return <Say tone="bad" title={outcome.message ?? "Lecture coupée"}>Tu peux reprendre où tu en étais.</Say>;

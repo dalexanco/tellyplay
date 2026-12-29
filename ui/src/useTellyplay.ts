@@ -3,6 +3,7 @@ import { api, type Analysis, type Playback } from "./api";
 import * as native from "./native";
 import { isBusy, isLive, playbackOf, positionOf, useLiveState } from "./state";
 import { useDaemon } from "./useDaemon";
+import { useSetup } from "./useSetup";
 
 export type Tab = "main" | "log";
 
@@ -24,9 +25,10 @@ const INITIAL: ScreenState = {
 };
 
 /** Tout l'état de la fenêtre et les actions possibles. */
-export function useTvcast() {
+export function useTellyplay() {
   const { state: screen, get, patch } = useLiveState(INITIAL);
   const daemon = useDaemon(ended);
+  const setup = useSetup(daemon);
   const { guard, accept } = daemon;
   const request = useRef(0); // seule la dernière analyse demandée compte
   const listening = useRef(false);
@@ -164,13 +166,13 @@ export function useTvcast() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  return { ...daemon.state, ...screen, ...actions, playback: playbackOf(daemon.state.status) };
+  return { ...daemon.state, ...screen, ...actions, guard, setup, playback: playbackOf(daemon.state.status) };
 }
 
-export const Tvcast = createContext<ReturnType<typeof useTvcast> | null>(null);
+export const Tellyplay = createContext<ReturnType<typeof useTellyplay> | null>(null);
 
 export function useApp() {
-  const app = useContext(Tvcast);
+  const app = useContext(Tellyplay);
   if (!app) throw new Error("useApp hors de <App>");
   return app;
 }

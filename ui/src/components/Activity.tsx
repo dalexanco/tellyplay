@@ -3,7 +3,7 @@ import type { LogEvent } from "../api";
 import { size } from "../format";
 import { ownsDaemon } from "../native";
 import { isActive } from "../state";
-import { useApp } from "../useTvcast";
+import { useApp } from "../useTellyplay";
 import { Button, Row, Segmented } from "./ui";
 
 export function Activity() {
@@ -19,7 +19,7 @@ export function Activity() {
 }
 
 function DaemonStatus() {
-  const { online, starting, status, playback, start, reboot } = useApp();
+  const { online, starting, status, playback, setup, start, reboot, selectTab } = useApp();
   const missing = Object.entries(status?.tools ?? {}).filter(([, ok]) => !ok).map(([name]) => name);
   const health = !online ? "Aucune lecture ni analyse possible."
     : missing.length ? `Introuvable : ${missing.join(", ")}.`
@@ -30,6 +30,7 @@ function DaemonStatus() {
       <p className="text-soft">{health}</p>
       <Row>
         {!online && <Button kind="small" disabled={starting} onClick={start}>Relancer</Button>}
+        {setup.need && <Button kind="small" onClick={() => selectTab("main")}>Installer…</Button>}
         {online && ownsDaemon() && <Button kind="small" disabled={starting || isActive(playback)} onClick={reboot}>Redémarrer</Button>}
       </Row>
     </div>

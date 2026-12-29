@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
-  "applicationId": "local.tvcast.app",
+  "applicationId": "local.tellyplay.app",
   "version": "0.1.0",
   "defaultMode": "window",
   "port": 0,
@@ -20,7 +20,7 @@
   ],
   "modes": {
     "window": {
-      "title": "tvcast",
+      "title": "tellyplay",
       "width": 860,
       "height": 600,
       "minWidth": 520,
@@ -34,7 +34,7 @@
     }
   },
   "cli": {
-    "binaryName": "tvcast",
+    "binaryName": "tellyplay",
     "resourcesPath": "/build/",
     "binaryVersion": "6.11.0"
   }

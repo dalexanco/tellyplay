@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from tvcast.server import App, make_server
+from tellyplay.server import App, make_server
 
 from .base import Case, multitrack, plain, subtitled
 
@@ -81,6 +81,7 @@ class Api(Case):
         for headers in ({"Origin": "https://evil.example"}, {"Host": "evil.example"}, {"Sec_Fetch_Site": "cross-site"}):
             with self.subTest(headers):
                 self.assertEqual(request(self.port, "POST", "/play", {"path": plain()}, **headers)[0], 403)
+                self.assertEqual(request(self.port, "POST", "/install", {}, **headers)[0], 403)
         self.assertEqual(self.tv.received, [])
         status, _, headers = request(self.port, "OPTIONS", "/play", Origin="http://127.0.0.1:60100")
         self.assertEqual((status, headers["Access-Control-Allow-Origin"]), (204, "http://127.0.0.1:60100"))
@@ -94,30 +95,30 @@ class Process(Case):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
-        env = {"TVCAST_DATA": str(self.dir / "data"), "TVCAST_CACHE": str(self.dir / "cache")}
-        self.env = {**os.environ, **env, "TVCAST_PORT": str(self.port)}
+        env = {"TELLYPLAY_DATA": str(self.dir / "data"), "TELLYPLAY_CACHE": str(self.dir / "cache")}
+        self.env = {**os.environ, **env, "TELLYPLAY_PORT": str(self.port)}
         self.root = Path(__file__).parents[1]
 
-    def tvcast(self, *args):
-        cmd = [sys.executable, "-m", "tvcast", *args]
+    def tellyplay(self, *args):
+        cmd = [sys.executable, "-m", "tellyplay", *args]
         return subprocess.run(
             cmd, env=self.env, cwd=self.root, capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL
         )
 
     def test_cli_check_never_contacts_tv(self):
-        out = self.tvcast(multitrack(), "--check")
+        out = self.tellyplay(multitrack(), "--check")
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("--audio 1  eng", out.stdout)
         self.assertEqual(self.tv.received, [])
 
     def test_cli_foreground(self):
         self.tv.scenario = "reject"
-        out = self.tvcast(plain(), "--at", "0:10")
+        out = self.tellyplay(plain(), "--at", "0:10")
         self.assertEqual(out.returncode, 1)
         self.assertIn("La TV n'a pas pu lire ce fichier", out.stderr)
 
     def daemon_playing(self, *options, **popen):
-        cmd = [sys.executable, "-m", "tvcast", "daemon", *options]
+        cmd = [sys.executable, "-m", "tellyplay", "daemon", *options]
         daemon = subprocess.Popen(cmd, env=self.env, cwd=self.root, **popen)
         self.addCleanup(daemon.wait)
         self.addCleanup(daemon.kill)
@@ -127,7 +128,7 @@ class Process(Case):
                 break
             except urllib.error.URLError:
                 time.sleep(0.05)
-        out = self.tvcast(plain(), "--at", "0:20")
+        out = self.tellyplay(plain(), "--at", "0:20")
         self.assertIn("confiée au daemon", out.stdout, out.stderr)
         for _ in range(150):
             playback = json.loads(request(self.port, "GET", "/status")[1])["playback"]

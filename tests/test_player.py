@@ -4,9 +4,9 @@ import unittest
 import urllib.error
 from pathlib import Path
 
-from tvcast.fileserver import FileServer, parse_range
-from tvcast.player import PlayerError
-from tvcast.store import Store
+from tellyplay.fileserver import FileServer, parse_range
+from tellyplay.player import PlayerError
+from tellyplay.store import Store
 
 from .base import Case, hevc, multitrack, plain, subtitled
 from .fake_tv import fetch

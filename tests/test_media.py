@@ -6,7 +6,7 @@ import unicodedata
 import unittest
 from pathlib import Path
 
-from tvcast import media
+from tellyplay import media
 
 from .base import Case, hevc, multitrack, plain, subtitled
 

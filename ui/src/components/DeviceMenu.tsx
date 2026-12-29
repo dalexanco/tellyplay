@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { isActive } from "../state";
-import { useApp } from "../useTvcast";
+import { useApp } from "../useTellyplay";
 import { Button } from "./ui";
 
 export function DeviceMenu() {

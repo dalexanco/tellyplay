@@ -1,4 +1,4 @@
-import { useApp } from "../useTvcast";
+import { useApp } from "../useTellyplay";
 import { Dot, Segmented } from "./ui";
 
 export function TopBar() {

@@ -1,6 +1,6 @@
-# tvcast
+# tellyplay
 
-Lit une vidéo locale sur une TV Google TV depuis un Mac : daemon Python (`tvcast/`), fenêtre Neutralinojs en React (`ui/`).
+Lit une vidéo locale sur une TV Google TV depuis un Mac : daemon Python (`tellyplay/`), fenêtre Neutralinojs en React (`ui/`).
 À lire avant de changer un comportement, et à mettre à jour avec le code : le README pour l'utilisation et les formats acceptés,
 `docs/developpement.md` pour le rôle de chaque module, l'API et les choix.
 
@@ -15,7 +15,7 @@ python3 -m venv .venv && .venv/bin/pip install -e .     # installation ; ffmpeg 
 cd ui && pnpm install
 pnpm check                                              # types seulement
 pnpm build                                              # types et construction Vite, dans ui/build
-pnpm app                                                # ui/dist/tvcast.app
+pnpm app                                                # ui/dist/tellyplay.app
 ```
 
 L'interface n'a pas de tests : vérifier avec `pnpm check`, puis à l'écran avec la démo et `pnpm dev`.
@@ -34,9 +34,14 @@ L'interface n'a pas de tests : vérifier avec `pnpm check`, puis à l'écran ave
 - ffmpeg et ffprobe reçoivent leurs arguments en liste, jamais par un shell.
 - L'API n'écoute que sur `127.0.0.1` et refuse les requêtes venant d'un site web (`_allowed` dans `server.py`) : ne pas l'assouplir.
 - Les tests bloquent toute connexion hors de la machine. Passer par `tests/fake_tv.py`, jamais par une vraie TV.
-- La démo et le daemon utilisent le même port, 8421. En changer : `python -m tests.demo PORT`, `TVCAST_PORT` pour le daemon.
-- `TVCAST_BIN` et `TVCAST_PORT` sont figés dans la fenêtre à la construction (`ui/vite.config.js`).
+- La démo et le daemon utilisent le même port, 8421. En changer : `python -m tests.demo PORT`, `TELLYPLAY_PORT` pour le daemon.
+- `TELLYPLAY_BIN` et `TELLYPLAY_PORT` sont figés dans la fenêtre à la construction (`ui/vite.config.js`).
 - Une nouvelle fonction native doit être ajoutée à `nativeAllowList` dans `ui/neutralino.config.json`. Y garder `injectGlobals`.
+- Outils manquants : le daemon installe ffmpeg (`tellyplay/installer.py`), l'app répare ce qui l'empêche de démarrer (`ui/src/setup.sh`,
+  embarqué à la construction : reconstruire l'app après l'avoir changé). `setup.sh` ne fait que regarder et n'écrit rien.
+- Rien ne s'installe sans un clic, et la commande affichée est exactement celle lancée. `POST /install` ne lit rien de la requête.
+- Ne pas mémoriser le chemin de ffmpeg : `Config` le cherche à chaque usage, pour reconnaître un outil installé entre-temps.
+- Simuler une absence : `PATH=/usr/bin:/bin` et `TELLYPLAY_EXTRA_PATH=/un/dossier/vide`, jamais en désinstallant un outil.
 - Pas d'icône de barre de menus : avec elle, Neutralino 6.11 plante en quittant.
 - Les couleurs par défaut de Tailwind sont désactivées : utiliser celles de `ui/src/style.css` (`ink`, `soft`, `accent`…).
 - La version est écrite à trois endroits : `pyproject.toml`, `ui/package.json`, `ui/neutralino.config.json`.

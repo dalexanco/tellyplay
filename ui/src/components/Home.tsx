@@ -1,6 +1,6 @@
 import { api, type Recent } from "../api";
 import { clock, day, length } from "../format";
-import { useApp } from "../useTvcast";
+import { useApp } from "../useTellyplay";
 import { Button, Frame, Progress, Row } from "./ui";
 
 export function Home() {

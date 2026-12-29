@@ -9,10 +9,10 @@ import time
 import unittest
 from pathlib import Path
 
-from tvcast.config import Config, _tool
-from tvcast.player import Player
-from tvcast.store import Store
-from tvcast.tv import Tv
+from tellyplay.config import Config, _tool
+from tellyplay.player import Player
+from tellyplay.store import Store
+from tellyplay.tv import Tv
 
 from .fake_tv import FakeTv
 
@@ -31,7 +31,7 @@ def _only_local(name: str) -> None:
 for method in ("connect", "connect_ex", "sendto"):
     _only_local(method)
 
-MEDIA = Path(tempfile.mkdtemp(prefix="tvcast-media-")).resolve()
+MEDIA = Path(tempfile.mkdtemp(prefix="tellyplay-media-")).resolve()
 atexit.register(shutil.rmtree, MEDIA, True)
 
 VIDEO = ["-f", "lavfi", "-i", "testsrc=s=320x180:r=10:d=60"]
@@ -82,7 +82,7 @@ class LocalTv(Tv):
 
 class Case(unittest.TestCase):
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp(prefix="tvcast-test-"))
+        self.dir = Path(tempfile.mkdtemp(prefix="tellyplay-test-"))
         self.addCleanup(shutil.rmtree, self.dir, True)
         self.tv = FakeTv(MEDIA)
         self.addCleanup(self.tv.close)

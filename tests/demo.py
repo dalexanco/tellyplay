@@ -7,7 +7,7 @@ Incidents : curl -d '{"do":"home"}' 127.0.0.1:8421/demo   (home, drop, idle, rej
 
 import sys
 
-from tvcast.server import App, make_server
+from tellyplay.server import App, make_server
 
 from .base import Case, hevc, multitrack, plain, subtitled
 
