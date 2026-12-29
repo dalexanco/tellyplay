@@ -159,4 +159,9 @@ avant : il contient des noms de fichiers et l'adresse de ta TV. Le code, l'API e
 tellyplay s'appuie sur [PyChromecast](https://github.com/home-assistant-libs/pychromecast), [FFmpeg](https://ffmpeg.org) et
 [Neutralinojs](https://neutralino.js.org). Les captures montrent [Sintel](https://durian.blender.org) et
 [Big Buck Bunny](https://peach.blender.org), © Blender Foundation, sous licence
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ; les images sont recadrées.
+
+## Licence
+
+© 2026 Dalexanco. tellyplay est sous licence [CC BY 4.0](LICENSE) : tu peux l'utiliser, le modifier et le partager, même à des fins
+commerciales, à condition de citer l'auteur et d'indiquer tes modifications.

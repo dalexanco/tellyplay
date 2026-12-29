@@ -2,14 +2,17 @@
 name = "tellyplay"
 version = "0.1.0"
 description = "Lire une vidéo locale sur une TV Google TV, depuis un Mac"
+readme = "README.md"
 requires-python = ">=3.11"
+license = "CC-BY-4.0"
+license-files = ["LICENSE"]
 dependencies = ["PyChromecast>=14.1,<15"]
 
 [project.scripts]
 tellyplay = "tellyplay.cli:main"
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
