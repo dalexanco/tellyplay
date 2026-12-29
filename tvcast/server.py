@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import media
 from .config import HOST, Config
+from .installer import Installer, InstallError
 from .media import MediaError
 from .player import ACTIVE, Player, PlayerError
 from .store import Store
@@ -33,6 +34,7 @@ class App:
         self.cfg = cfg
         self.store = store or Store(cfg.data_dir)
         self.player = player or Player(cfg, self.store)
+        self.installer = Installer(cfg, self.store.log)
         self._scan = threading.Lock()
         self._analyzed: set[str] = set()
         self.routes = {
@@ -48,11 +50,14 @@ class App:
             ("POST", "/control"): self.control,
             ("POST", "/device"): self.device,
             ("POST", "/rescan"): self.rescan,
+            ("POST", "/install"): self.install,
+            ("DELETE", "/install"): self.cancel_install,
         }
 
     def status(self, _=None) -> dict:
         return {
             "tools": self.cfg.tools(),
+            "install": self.installer.status(),
             "device": self.store.device,
             "devices": self.store.devices,
             "scanning": self._scan.locked(),
@@ -117,6 +122,15 @@ class App:
             self._scan.release()
         self.store.set_devices(devices)
         self.store.log(f"Recherche : {len(devices)} TV", ", ".join(f"{d['name']} ({d['ip']})" for d in devices))
+        return self.status()
+
+    def install(self, _) -> dict:
+        """La commande est fixe : rien de ce que contient la requête n'est lu."""
+        self.installer.start()
+        return self.status()
+
+    def cancel_install(self, _) -> dict:
+        self.installer.cancel()
         return self.status()
 
     def events(self, query: dict) -> dict:
@@ -208,7 +222,7 @@ def make_server(app: App, port: int) -> ThreadingHTTPServer:
                 return self._json(err.status, {"error": str(err), "detail": err.detail})
             except MediaError as err:
                 return self._json(422, {"error": str(err), "detail": err.detail})
-            except PlayerError as err:
+            except (PlayerError, InstallError) as err:
                 return self._json(409, {"error": str(err)})
             except json.JSONDecodeError:
                 return self._json(400, {"error": "JSON invalide"})
@@ -243,7 +257,7 @@ def serve(cfg: Config, attached: bool = False) -> None:
     if attached:
         # Le tube d'entrée se ferme quand l'app disparaît, même si elle plante : pas d'orphelin.
         threading.Thread(target=lambda: (sys.stdin.buffer.read(), stop()), daemon=True).start()
-    missing = [name for name, found in cfg.tools().items() if not found]
+    missing = cfg.missing()
     app.store.log(
         "Daemon démarré",
         f"{HOST}:{cfg.port}" + (f", introuvable : {', '.join(missing)}" if missing else ""),
@@ -252,5 +266,6 @@ def serve(cfg: Config, attached: bool = False) -> None:
     try:
         server.serve_forever()
     finally:
+        app.installer.cancel()
         app.player.close()
         app.store.log("Daemon arrêté")

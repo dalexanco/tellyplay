@@ -2,18 +2,31 @@
 
 import argparse
 import json
+import shlex
 import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from . import media
 from .config import HOST, Config
+from .installer import advice
 from .media import MediaError
-from .player import ACTIVE, Player, PlayerError
-from .server import serve
 from .store import Store
-from .tv import Tv, TvError, hms
+
+try:
+    from .player import ACTIVE, Player, PlayerError
+    from .server import serve
+    from .tv import Tv, TvError, hms
+except ModuleNotFoundError as err:
+    if (err.name or "").startswith("tvcast"):
+        raise
+    repo = shlex.quote(str(Path(__file__).resolve().parents[1]))
+    sys.exit(
+        f"Il manque le module Python « {err.name} ». Pour l'installer :\n"
+        f"  {shlex.quote(sys.executable)} -m pip install -e {repo}"
+    )
 
 USAGE = """tvcast FICHIER [--at HH:MM:SS] [--audio N] [--device IP] [--raw]
        tvcast FICHIER --check     analyse seulement, sans parler à la TV
@@ -49,6 +62,11 @@ def _call(cfg: Config, method: str, route: str, body: dict | None = None) -> dic
         raise PlayerError(json.load(err).get("error", str(err))) from err
     except urllib.error.URLError:
         return None
+
+
+def _warn_missing(missing: list[str], cfg: Config) -> None:
+    if missing:
+        print(advice(missing, cfg), file=sys.stderr)
 
 
 def _check(path: str, cfg: Config, audio: int) -> int:
@@ -127,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = Config()
     try:
         if argv in (["daemon"], ["daemon", "--attached"]):
+            _warn_missing(cfg.missing(), cfg)
             serve(cfg, attached=len(argv) == 2)
             return 0
         if argv == ["scan"]:
@@ -142,9 +161,14 @@ def main(argv: list[str] | None = None) -> int:
         args = parser.parse_args(argv)
         path = media.canonical(args.file)
 
+        remote = None if args.check else _call(cfg, "GET", "/status")
+        tools = remote["tools"] if remote else cfg.tools()  # c'est le daemon qui lira, s'il tourne
+        missing = [name for name, found in tools.items() if not found]
+        _warn_missing(missing, cfg)
+        if "ffprobe" in missing:
+            return 1  # sans analyse, rien n'est possible ; sans ffmpeg, une vidéo déjà compatible passe
         if args.check:
             return _check(path, cfg, args.audio or 0)
-        remote = _call(cfg, "GET", "/status") is not None
         store = Store(cfg.data_dir)
         at = args.at if args.at is not None else _ask_resume(store.file(path).get("position", 0))
         if remote:

@@ -81,6 +81,7 @@ class Api(Case):
         for headers in ({"Origin": "https://evil.example"}, {"Host": "evil.example"}, {"Sec_Fetch_Site": "cross-site"}):
             with self.subTest(headers):
                 self.assertEqual(request(self.port, "POST", "/play", {"path": plain()}, **headers)[0], 403)
+                self.assertEqual(request(self.port, "POST", "/install", {}, **headers)[0], 403)
         self.assertEqual(self.tv.received, [])
         status, _, headers = request(self.port, "OPTIONS", "/play", Origin="http://127.0.0.1:60100")
         self.assertEqual((status, headers["Access-Control-Allow-Origin"]), (204, "http://127.0.0.1:60100"))
