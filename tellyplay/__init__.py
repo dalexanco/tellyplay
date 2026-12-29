@@ -1,1 +1,1 @@
-"""tellyplay : lire une vidéo locale sur une TV Google TV."""
+"""tellyplay: play a local video on a Google TV."""

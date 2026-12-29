@@ -1,4 +1,4 @@
-"""Fausse TV locale : parle le vrai protocole Cast (TLS, protobuf) et télécharge vraiment le fichier."""
+"""Local fake TV: speaks the real Cast protocol (TLS, protobuf) and really downloads the file."""
 
 import json
 import socket
@@ -22,10 +22,10 @@ class FakeTv:
     def __init__(self, folder: Path, duration: float = 60):
         self.duration = duration
         self.scenario = "ok"  # ok | reject | silent | mute
-        self.refusals = 0  # nombre d'ouvertures du lecteur à refuser
+        self.refusals = 0  # how many times to refuse opening the player
         self.received: list[dict] = []
         self.launches = 0
-        self.downloads: list[tuple[int, int]] = []  # (code HTTP, octets)
+        self.downloads: list[tuple[int, int]] = []  # (HTTP status, bytes)
         self._lock = threading.RLock()
         self._clients: list[ssl.SSLSocket] = []
         self.app: str | None = None
@@ -48,7 +48,7 @@ class FakeTv:
         uuid = "00000000-0000-4000-8000-000000000001"
         return {"ip": "127.0.0.1", "port": self.port, "name": "Fausse TV", "model": "Test", "uuid": uuid, "type": "cast"}
 
-    # Réseau
+    # Network
     def _accept(self) -> None:
         while True:
             try:
@@ -93,7 +93,7 @@ class FakeTv:
                 self._send(conn, namespace, data)
 
     def drop_connections(self) -> None:
-        """Coupure réseau brève : la TV continue de lire."""
+        """Brief network drop: the TV keeps playing."""
         with self._lock:
             for conn in self._clients:
                 conn.shutdown(socket.SHUT_RDWR)
@@ -102,7 +102,7 @@ class FakeTv:
         self._socket.close()
         self.drop_connections()
 
-    # État
+    # State
     def _receiver_status(self, request: int = 0) -> dict:
         apps = []
         if self.app:
@@ -126,7 +126,7 @@ class FakeTv:
         self._pos = self.position() if position is None else position
         self._state, self._since = state, time.monotonic()
 
-    # Gestes à la télécommande et incidents
+    # Remote control actions and incidents
     def announce(self, state: str, reason: str | None = None, position: float | None = None) -> None:
         with self._lock:
             self._become(state, position)
@@ -138,7 +138,7 @@ class FakeTv:
             self._become("IDLE", 0)
             self._broadcast(RECEIVER, self._receiver_status())
 
-    # Protocole
+    # Protocol
     def _handle(self, conn, namespace: str, data: dict) -> None:
         kind, request = data.get("type"), data.get("requestId", 0)
         if namespace == HEARTBEAT:
@@ -189,7 +189,7 @@ class FakeTv:
 
     def _start(self, url: str) -> None:
         self.downloads.append(fetch(url, "bytes=0-"))
-        if self.scenario == "silent":  # comme avec mov_text : le fichier est demandé, puis plus rien
+        if self.scenario == "silent":  # as with mov_text: the file is requested, then nothing
             self.announce("IDLE", "ERROR")
         else:
             self.announce("PLAYING")

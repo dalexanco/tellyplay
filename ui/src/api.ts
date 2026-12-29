@@ -16,9 +16,9 @@ export interface Playback {
   message?: string;
 }
 
-/** Une installation, menée par le daemon (ffmpeg) ou par l'app (ce qu'il faut au daemon). */
+/** An installation, run by the daemon (ffmpeg) or by the app (what the daemon needs). */
 export interface Install {
-  command: string | null; // exactement ce qui sera lancé ; null : Homebrew manque
+  command: string | null; // exactly what will be run; null: Homebrew is missing
   state: "idle" | "running" | "failed" | "done";
   error: string;
   lines: string[];
@@ -26,7 +26,7 @@ export interface Install {
 
 export interface Status {
   tools: Record<string, boolean>;
-  install?: Install; // absent d'un daemon plus ancien que l'app
+  install?: Install; // missing from a daemon older than the app
   device: Device | null;
   devices: Device[];
   scanning: boolean;
@@ -61,9 +61,9 @@ export interface Recent {
 
 export interface LogEvent { id: number; time: number; level: "info" | "warn" | "error"; message: string; detail: string }
 
-/** Erreur renvoyée par le daemon, lisible telle quelle. */
+/** Error returned by the daemon, readable as is. */
 export class ApiError extends Error {}
-/** Le daemon ne répond pas. */
+/** The daemon does not answer. */
 export class Offline extends Error {}
 
 async function call<T>(method: string, route: string, body?: object): Promise<T> {

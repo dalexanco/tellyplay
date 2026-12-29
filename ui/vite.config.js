@@ -7,7 +7,7 @@ const repo = fileURLToPath(new URL("..", import.meta.url));
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // L'app sait ainsi où trouver la commande, pour démarrer le daemon.
+  // This tells the app where to find the command that starts the daemon.
   define: {
     __REPO__: JSON.stringify(repo.replace(/\/$/, "")),
     __TELLYPLAY__: JSON.stringify(process.env.TELLYPLAY_BIN ?? `${repo}.venv/bin/tellyplay`),

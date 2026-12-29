@@ -1,4 +1,4 @@
-"""Outils manquants : détection, installation, conseils. Tout est faux ici, aucun vrai Homebrew n'est appelé."""
+"""Missing tools: detection, installation, advice. Everything here is fake, no real Homebrew is called."""
 
 import json
 import os
@@ -22,11 +22,11 @@ from .test_server import request
 
 ROOT = Path(__file__).parents[1]
 SETUP = ROOT / "ui/src/setup.sh"
-SYSTEM = "/usr/bin:/bin"  # ni ffmpeg ni Homebrew ici, et le Python d'Apple est ignoré
+SYSTEM = "/usr/bin:/bin"  # no ffmpeg or Homebrew here, and Apple's Python is ignored
 
 
 class Sandbox(unittest.TestCase):
-    """Un Mac sans rien : seul `self.bin` peut contenir des outils."""
+    """A bare Mac: only `self.bin` can contain tools."""
 
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(prefix="tellyplay-setup-")).resolve()
@@ -35,7 +35,7 @@ class Sandbox(unittest.TestCase):
         self.bin.mkdir()
         env = {k: v for k, v in os.environ.items() if not k.startswith("TELLYPLAY_")}
         env |= {"PATH": SYSTEM, "TELLYPLAY_EXTRA_PATH": str(self.bin), "TELLYPLAY_DATA": str(self.dir / "data")}
-        env |= {"TELLYPLAY_CACHE": str(self.dir / "cache"), "TELLYPLAY_PORT": "1"}  # port 1 : aucun daemon
+        env |= {"TELLYPLAY_CACHE": str(self.dir / "cache"), "TELLYPLAY_PORT": "1"}  # port 1: no daemon
         patch = mock.patch.dict(os.environ, env, clear=True)
         patch.start()
         self.addCleanup(patch.stop)
@@ -47,7 +47,7 @@ class Sandbox(unittest.TestCase):
         return path
 
     def brew(self, after: str = "") -> Path:
-        """Un faux brew, qui note ses arguments et « installe » ffmpeg sauf si `after` sort avant."""
+        """A fake brew that records its arguments and "installs" ffmpeg, unless `after` exits first."""
         make = "".join(f'printf "#!/bin/sh\\n" > "{self.bin}/{t}"; chmod +x "{self.bin}/{t}"\n' for t in ("ffmpeg", "ffprobe"))
         return self.tool("brew", f'echo "$@" >> "{self.dir}/calls"\necho "==> Fetching ffmpeg"\n{after}\n{make}')
 
@@ -63,7 +63,7 @@ class Detection(Sandbox):
         self.assertEqual(cfg.ffprobe, "ffprobe")
         path = self.tool("ffprobe")
         self.assertEqual(cfg.missing(), ["ffmpeg"])
-        self.assertEqual(cfg.ffprobe, str(path))  # c'est aussi ce que lancera media.py
+        self.assertEqual(cfg.ffprobe, str(path))  # this is also what media.py will run
         path.unlink()
         self.assertEqual(cfg.missing(), ["ffmpeg", "ffprobe"])
 
@@ -100,7 +100,7 @@ class Installation(Sandbox):
     def test_success(self):
         brew = self.brew()
         self.assertEqual(self.installer.status()["command"], f"{brew} install ffmpeg")
-        self.assertEqual(self.calls(), [])  # rien ne part sans demande
+        self.assertEqual(self.calls(), [])  # nothing starts without being asked
         self.installer.start()
         status = self.wait()
         self.assertEqual((status["state"], status["error"]), ("done", ""))
@@ -148,7 +148,7 @@ class Installation(Sandbox):
         self.installer.cancel()
         self.assertEqual(self.wait()["state"], "idle")
         time.sleep(0.1)
-        with self.assertRaises(ProcessLookupError):  # ce que brew avait lancé s'arrête aussi
+        with self.assertRaises(ProcessLookupError):  # what brew had started stops too
             os.kill(int(child.read_text()), 0)
 
 
@@ -164,7 +164,7 @@ class Route(Sandbox):
         call = lambda *args: json.loads(request(port, *args)[1])  # noqa: E731
 
         self.assertEqual(call("GET", "/status")["tools"], {"ffmpeg": False, "ffprobe": False})
-        # Une commande glissée dans la requête est ignorée.
+        # A command slipped into the request is ignored.
         call("POST", "/install", {"command": f"touch {self.dir}/pwned", "formula": "evil"})
         for _ in range(200):
             status = call("GET", "/status")
@@ -190,7 +190,7 @@ class CommandLine(Sandbox):
         self.assertIn("https://brew.sh", out.stderr)
         self.brew()
         self.assertIn("brew install ffmpeg", self.tellyplay("film.mkv").stderr)
-        self.assertEqual(self.calls(), [])  # jamais d'installation automatique
+        self.assertEqual(self.calls(), [])  # never installs automatically
 
     def test_missing_python_module(self):
         fake = self.dir / "modules/pychromecast"
@@ -203,11 +203,11 @@ class CommandLine(Sandbox):
 
 
 class Diagnosis(Sandbox):
-    """setup.sh, ce que l'app lance quand le daemon ne démarre pas."""
+    """setup.sh, which the app runs when the daemon does not start."""
 
     def setUp(self):
         super().setUp()
-        self.repo = self.dir / "mon dépôt d'essai"  # espace, accent et apostrophe
+        self.repo = self.dir / "mon dépôt d'essai"  # space, accent and apostrophe
         self.repo.mkdir()
         (self.repo / "pyproject.toml").touch()
         self.venv = self.repo / ".venv"
@@ -219,7 +219,7 @@ class Diagnosis(Sandbox):
         return dict(line.split("=", 1) for line in out.stdout.splitlines())
 
     def fake_python(self, version_ok: bool = True) -> None:
-        """Un python3 qui sait seulement créer un .venv dont pip « installe » une commande tellyplay."""
+        """A python3 that can only create a .venv whose pip "installs" a tellyplay command."""
         inner = self.dir / "inner"
         inner.write_text(
             '#!/bin/sh\n[ "$1" = -c ] && exit 0\n[ "$3" = --version ] && exit 0\n'
@@ -249,7 +249,7 @@ class Diagnosis(Sandbox):
         self.assertEqual((found["problem"], found["python"]), ("venv", "1"))
         self.assertNotIn("--clear", found["command"])
         self.assertEqual(found["rebuild"], "")
-        self.assertFalse(self.venv.exists())  # le diagnostic n'écrit rien
+        self.assertFalse(self.venv.exists())  # the diagnosis writes nothing
         subprocess.run(found["command"], shell=True, check=True)
         self.assertEqual(self.calls(), [f"-m pip install -e {self.repo}"])
         self.assertEqual(self.diagnose()["problem"], "")
@@ -266,11 +266,11 @@ class Diagnosis(Sandbox):
     def test_broken_environment_is_rebuilt(self):
         self.fake_python()
         (self.venv / "bin").mkdir(parents=True)
-        (self.venv / "bin/python").symlink_to("/absent/python3")  # Python désinstallé depuis
+        (self.venv / "bin/python").symlink_to("/absent/python3")  # Python uninstalled since then
         found = self.diagnose()
         command = found["command"]
         self.assertIn("-m venv --clear ", command)
-        self.assertEqual(found["rebuild"], "1")  # l'écran prévient que le dossier sera effacé
+        self.assertEqual(found["rebuild"], "1")  # the screen warns that the folder will be erased
         subprocess.run(command, shell=True, check=True)
         self.assertEqual(self.diagnose()["problem"], "")
 

@@ -9,9 +9,9 @@ export type Tab = "main" | "log";
 
 interface ScreenState {
   tab: Tab;
-  file: Analysis | null; // fichier préparé à l'écran
-  loading: string | null; // chemin en cours d'analyse
-  outcome: Playback | null; // fin anormale de la dernière lecture, pour ce fichier
+  file: Analysis | null; // file being prepared on screen
+  loading: string | null; // path being analyzed
+  outcome: Playback | null; // abnormal end of the last playback, for this file
   sentRaw: boolean;
   details: boolean;
   devicesOpen: boolean;
@@ -24,13 +24,13 @@ const INITIAL: ScreenState = {
   details: false, devicesOpen: false, scanning: false, problemsOnly: false,
 };
 
-/** Tout l'état de la fenêtre et les actions possibles. */
+/** The whole state of the window and the available actions. */
 export function useTellyplay() {
   const { state: screen, get, patch } = useLiveState(INITIAL);
   const daemon = useDaemon(ended);
   const setup = useSetup(daemon);
   const { guard, accept } = daemon;
-  const request = useRef(0); // seule la dernière analyse demandée compte
+  const request = useRef(0); // only the last requested analysis counts
   const listening = useRef(false);
   const current = () => playbackOf(daemon.get().status);
 
@@ -51,7 +51,7 @@ export function useTellyplay() {
     }
   }
 
-  /** Une lecture vient de finir : montrer la suite à donner. */
+  /** A playback has just ended: show what to do next. */
   async function ended(p: Playback): Promise<void> {
     await daemon.loadRecents();
     const { file } = get();
@@ -61,7 +61,7 @@ export function useTellyplay() {
     if (abnormal && get().file?.path === p.path) patch({ outcome: p });
   }
 
-  /** Quitte le fichier préparé, même si son analyse est encore en cours. */
+  /** Leave the prepared file, even if its analysis is still running. */
   function leaveFile(): void {
     request.current++;
     patch({ file: null, loading: null, outcome: null });
@@ -141,7 +141,7 @@ export function useTellyplay() {
   };
 
   useEffect(() => {
-    if (listening.current) return; // StrictMode monte deux fois, et native.start ne se défait pas
+    if (listening.current) return; // StrictMode mounts twice, and native.start cannot be undone
     listening.current = true;
     native.start(
       ([path]) => {
@@ -177,7 +177,7 @@ export function useApp() {
   return app;
 }
 
-/** Position de lecture, qui avance entre deux réponses du daemon. */
+/** Playback position, moving forward between two answers from the daemon. */
 export function usePosition(): number {
   const { playback, statusAt } = useApp();
   const [, tick] = useReducer((n: number) => n + 1, 0);

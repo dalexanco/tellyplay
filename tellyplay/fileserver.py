@@ -1,4 +1,4 @@
-"""Sert un seul fichier à la TV, le temps d'une lecture."""
+"""Serve a single file to the TV, for the duration of one playback."""
 
 import re
 import secrets
@@ -12,10 +12,10 @@ _RANGE = re.compile(r"bytes=(\d*)-(\d*)")
 
 
 def parse_range(header: str | None, size: int) -> tuple[int, int] | None:
-    """Bornes incluses. None : fichier entier. Lève ValueError si la plage est hors du fichier."""
+    """Inclusive bounds. None: whole file. Raise ValueError if the range is outside the file."""
     match = _RANGE.fullmatch(header.strip()) if header else None
     if not match or match.groups() == ("", ""):
-        return None  # en-tête absent ou forme non gérée : la norme permet de l'ignorer
+        return None  # missing header or unsupported form: the standard allows ignoring it
     first, last = match.groups()
     if not first:
         start, end = max(0, size - int(last)), size - 1
@@ -27,13 +27,13 @@ def parse_range(header: str | None, size: int) -> tuple[int, int] | None:
 
 
 class FileServer:
-    """Plusieurs requêtes à la fois : pendant un saut, la TV en ouvre une avant d'avoir fermé la précédente."""
+    """Handles concurrent requests: when seeking, the TV opens a new one before closing the previous one."""
 
     def __init__(self, file: str, address: str):
         path = Path(file)
         size = path.stat().st_size
         kind = TYPES.get(path.suffix.lower(), "application/octet-stream")
-        # Le jeton évite que le reste du réseau devine l'adresse ; il distingue aussi deux lectures.
+        # The token keeps the rest of the network from guessing the address; it also tells two playbacks apart.
         route = f"/{secrets.token_urlsafe(16)}{path.suffix.lower()}"
         self.content_type = kind
         self.requests = 0
@@ -86,7 +86,7 @@ class FileServer:
                             self.wfile.write(data)
                             left -= len(data)
                 except OSError:
-                    pass  # normal : la TV ferme la connexion quand elle saute ou s'arrête
+                    pass  # expected: the TV closes the connection when it seeks or stops
                 if left:
                     self.close_connection = True
                 return None
@@ -98,7 +98,7 @@ class FileServer:
 
         class Server(ThreadingHTTPServer):
             def handle_error(self, *args) -> None:
-                pass  # connexion rompue par la TV
+                pass  # connection dropped by the TV
 
         self._server = Server((address, 0), Handler)
         self.url = f"http://{address}:{self._server.server_address[1]}{route}"

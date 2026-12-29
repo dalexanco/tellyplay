@@ -1,4 +1,4 @@
-"""Seul module qui parle à la TV, avec pychromecast."""
+"""The only module that talks to the TV, using pychromecast."""
 
 import socket
 import threading
@@ -27,7 +27,7 @@ class TvError(Exception):
 
 
 class StartRefused(TvError):
-    """La TV n'a pas voulu ouvrir le lecteur. Intermittent : à retenter."""
+    """The TV would not open the player. Intermittent: worth retrying."""
 
 
 def hms(seconds: float) -> str:
@@ -36,18 +36,18 @@ def hms(seconds: float) -> str:
 
 
 def local_address(ip: str) -> str:
-    """Adresse de ce Mac vue par la TV. Un « connect » UDP n'envoie rien."""
+    """This Mac's address as seen by the TV. A UDP connect sends nothing."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.connect((ip, 9))
         return s.getsockname()[0]
 
 
 class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener):
-    """Une lecture : la connexion à la TV, le fichier servi et ce que la TV en dit.
+    """One playback: the connection to the TV, the file being served and what the TV says about it.
 
-    La TV annonce elle-même ses changements. `ended` reste None tant que la lecture vit, puis vaut
-    « finished », « rejected », « stopped » (télécommande), « closed » (app fermée ou remplacée),
-    « failed » ou « lost ». Un état inconnu ou une connexion perdue ne sont pas une fin : on patiente `grace` secondes.
+    The TV announces its own changes. `ended` stays None while the playback is alive, then becomes
+    "finished", "rejected", "stopped" (remote), "closed" (app closed or replaced),
+    "failed" or "lost". An unknown state or a lost connection is not an end: wait for `grace` seconds.
     """
 
     def __init__(self, device: dict, file: str, title: str, at: float, grace: float, start_timeout: float, connect_timeout: float):
@@ -73,11 +73,11 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
             self.close()
             raise
 
-    # Mise en route
+    # Startup
     @staticmethod
     def _connect(device: dict, timeout: float) -> pychromecast.Chromecast:
         uuid, name, model, kind = (device.get(k) for k in ("uuid", "name", "model", "type"))
-        if not uuid or not kind:  # TV donnée par son adresse seulement
+        if not uuid or not kind:  # TV given by its address only
             found = get_device_info(device["ip"])
             if not found:
                 raise TvError(f"Aucune TV à l'adresse {device['ip']}")
@@ -103,8 +103,8 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
             if time.monotonic() > deadline:
                 raise StartRefused("Le lecteur de la TV ne s'est pas ouvert")
             time.sleep(0.05)
-        # Sinon pychromecast rouvre le lecteur sur la TV à la moindre demande d'état,
-        # y compris quand l'utilisateur vient d'en sortir avec sa télécommande.
+        # Otherwise pychromecast reopens the player on the TV at the slightest status request,
+        # even when the user has just left it with the remote.
         cast.media_controller.supporting_app_id = None
 
     def _receiver_ready(self) -> bool:
@@ -127,7 +127,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
             callback_function=self._load_answer,
         )
 
-    # Annonces de la TV (thread de pychromecast)
+    # Announcements from the TV (pychromecast's thread)
     def _load_answer(self, sent: bool, response: dict | None) -> None:
         kind = (response or {}).get("type")
         if kind in ("LOAD_FAILED", "LOAD_CANCELLED", "INVALID_REQUEST", "ERROR"):
@@ -195,7 +195,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
             self.ended, self.detail = reason, detail
             self._changed.notify_all()
 
-    # Suivi
+    # Tracking
     def position(self) -> float:
         with self._changed:
             if self._state == "PLAYING":
@@ -211,7 +211,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
         return self._server.requests if self._server else 0
 
     def wait(self, seconds: float) -> None:
-        """Rend la main au premier changement, ou après `seconds`. Constate aussi les absences trop longues."""
+        """Return on the first change, or after `seconds`. Also notices absences that last too long."""
         with self._changed:
             if not self.ended:
                 self._changed.wait(seconds)
@@ -222,14 +222,14 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
                 self._end("rejected", f"aucune image en {self._start_timeout:.0f} s, état {self._state}")
 
     def refresh(self) -> None:
-        """Demande une position fraîche ; la réponse arrive par new_media_status."""
+        """Ask for a fresh position; the answer arrives through new_media_status."""
         if self._receiver_ready():
             try:
                 self._cast.media_controller.update_status()
             except PyChromecastError:
-                pass  # déconnexion : new_connection_status s'en occupe
+                pass  # disconnection: new_connection_status handles it
 
-    # Commandes
+    # Commands
     def _command(self, name: str, *args) -> None:
         if self.ended or not self._receiver_ready():
             raise TvError("La lecture n'est plus active sur la TV")
@@ -248,7 +248,7 @@ class Session(MediaStatusListener, CastStatusListener, ConnectionStatusListener)
         self._command("seek", float(position))
 
     def stop(self, quit_app: bool) -> None:
-        """Arrête la vidéo. `quit_app` ramène la TV à son accueil."""
+        """Stop the video. `quit_app` sends the TV back to its home screen."""
         with self._changed:
             if self.ended:
                 return
@@ -278,7 +278,7 @@ def _disconnect(cast: pychromecast.Chromecast) -> None:
     try:
         cast.disconnect(timeout=5)
     except (TimeoutError, RuntimeError):
-        pass  # thread jamais lancé, ou qui finira seul
+        pass  # thread never started, or one that will finish by itself
 
 
 class Tv:
@@ -287,7 +287,7 @@ class Tv:
         self.connect_timeout, self.scan_seconds = connect_timeout, scan_seconds
 
     def scan(self) -> list[dict]:
-        """Écoute le réseau (mDNS) sans se connecter aux TV."""
+        """Listen to the network (mDNS) without connecting to the TVs."""
         browser = CastBrowser(SimpleCastListener(), pychromecast.create_zeroconf())
         browser.start_discovery()
         try:

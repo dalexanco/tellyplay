@@ -63,7 +63,7 @@ class Playing(Case):
         self.assertEqual(self.tv.launches, 3)
 
     def test_transient_idle_does_not_stop_playback(self):
-        """Le défaut de catt : un état inactif passager coupait le film."""
+        """catt's flaw: a brief idle state would cut the film off."""
         self.start(at=10)
         url = self.sent("LOAD")[0]["media"]["contentId"]
         self.tv.announce("IDLE")
@@ -85,7 +85,7 @@ class Playing(Case):
         self.start(at=10)
         before = len(self.sent("CONNECT")) + len(self.sent("GET_STATUS"))
         self.tv.drop_connections()
-        time.sleep(2.5)  # au-delà du délai de grâce
+        time.sleep(2.5)  # past the grace period
         self.assertGreater(len(self.sent("CONNECT")) + len(self.sent("GET_STATUS")), before)
         self.assertEqual(self.player.status()["phase"], "playing")
         self.assertAlmostEqual(self.player.status()["position"], self.tv.position(), delta=0.5)
@@ -143,7 +143,7 @@ class Playing(Case):
         self.assertGreaterEqual(self.store.file(plain())["position"], 10)
         self.assertEqual(self.messages("error"), "")
         self.assertEqual(self.tv.launches, 1)
-        with self.assertRaises(urllib.error.URLError):  # l'ancien fichier n'est plus servi
+        with self.assertRaises(urllib.error.URLError):  # the old file is no longer served
             fetch(first)
 
     def test_unsupported_never_reaches_tv(self):

@@ -58,7 +58,7 @@ function Content() {
   );
 }
 
-/** Une étape à la fois. */
+/** One step at a time. */
 function Screen() {
   const { online, playback, loading, file } = useApp();
   if (!online) return <Home />;
@@ -69,13 +69,13 @@ function Screen() {
   return <Home />;
 }
 
-/** Vrai pendant qu'un fichier survole la fenêtre. */
+/** True while a file is dragged over the window. */
 function useDropping(): boolean {
   const [dropping, setDropping] = useState(false);
   useEffect(() => {
     const listeners = new AbortController();
     const { signal } = listeners;
-    // Sans cela, un fichier déposé remplacerait la page.
+    // Without this, a dropped file would replace the page.
     for (const type of ["dragover", "drop"]) document.addEventListener(type, (e) => e.preventDefault(), { signal });
     document.addEventListener("dragover", () => setDropping(true), { signal });
     for (const type of ["dragleave", "drop", "filesDropped"]) window.addEventListener(type, () => setDropping(false), { signal });

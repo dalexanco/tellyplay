@@ -4,16 +4,16 @@ import * as native from "./native";
 import { isActive, playbackOf, useLiveState } from "./state";
 import type { useDaemon } from "./useDaemon";
 
-/** Le premier manque à régler ; "" : tout est là. */
+/** The first missing thing to fix; "": everything is there. */
 export type Need = "ffmpeg" | native.Diagnosis["problem"];
 
 const IDLE: Install = { command: null, state: "idle", error: "", lines: [] };
-const DONE_MS = 2500; // le temps de lire « Tout est prêt »
+const DONE_MS = 2500; // long enough to read the "all set" message
 
-/** L'assistant : ce qui manque pour lire une vidéo, et son installation si on la demande. */
+/** The setup assistant: what is missing to play a video, and its installation when asked for. */
 export function useSetup(daemon: ReturnType<typeof useDaemon>) {
   const { online, starting, status, diagnosis } = daemon.state;
-  // Tant que le daemon ne démarre pas, l'app installe elle-même ; ensuite c'est lui.
+  // As long as the daemon does not start, the app installs things itself; after that, the daemon does.
   const { state: repair, get, patch } = useLiveState(IDLE);
   const cancelled = useRef(false);
   const [open, setOpen] = useState(false);
@@ -31,18 +31,18 @@ export function useSetup(daemon: ReturnType<typeof useDaemon>) {
     return () => clearTimeout(timer);
   }, [need, open, online]);
 
-  /** Regarde à nouveau ce qui manque ; relance le daemon dès que plus rien ne l'en empêche. */
+  /** Check again what is missing; restart the daemon once nothing prevents it. */
   async function check(): Promise<void> {
     if (daemon.get().online || daemon.get().starting) return;
     const before = daemon.get().diagnosis?.problem;
     const found = await native.diagnose();
     if (!found || daemon.get().online) return;
-    if (found.problem !== before) patch(IDLE); // l'erreur affichée concernait l'étape précédente
+    if (found.problem !== before) patch(IDLE); // the error on screen was about the previous step
     daemon.patch({ diagnosis: found });
     if (!found.problem) await daemon.start();
   }
 
-  // Le daemon est déjà sondé chaque seconde ; sans lui, c'est ici qu'on voit arriver ce qui manquait.
+  // The daemon is already polled every second; without it, this is where missing things are seen arriving.
   const waiting = !online && !starting && !!need && repair.state !== "running";
   useEffect(() => {
     if (!waiting) return;

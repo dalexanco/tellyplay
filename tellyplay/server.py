@@ -1,4 +1,4 @@
-"""API HTTP locale du daemon."""
+"""The daemon's local HTTP API."""
 
 import json
 import re
@@ -28,7 +28,7 @@ class ApiError(Exception):
 
 
 class App:
-    """Les routes, indépendantes de HTTP."""
+    """The routes, independent of HTTP."""
 
     def __init__(self, cfg: Config, store: Store | None = None, player: Player | None = None):
         self.cfg = cfg
@@ -125,7 +125,7 @@ class App:
         return self.status()
 
     def install(self, _) -> dict:
-        """La commande est fixe : rien de ce que contient la requête n'est lu."""
+        """The command is fixed: nothing in the request is read."""
         self.installer.start()
         return self.status()
 
@@ -138,7 +138,7 @@ class App:
 
     def frame(self, query: dict) -> bytes:
         path = media.canonical(_text(query, "path"))
-        # Limité aux fichiers déjà analysés ou lus : cette route n'ouvre pas un chemin quelconque.
+        # Limited to files already analyzed or played: this route does not open arbitrary paths.
         if not (path in self._analyzed or self.store.file(path)) or not Path(path).is_file():
             raise ApiError(404, "Fichier inconnu")
         return media.frame(path, _number(query, "at", self.store.file(path).get("position", 0)), self.cfg)
@@ -177,7 +177,7 @@ def make_server(app: App, port: int) -> ThreadingHTTPServer:
         protocol_version = "HTTP/1.1"
 
         def _allowed(self) -> bool:
-            """Un site ouvert dans le navigateur ne doit pas pouvoir piloter la TV."""
+            """A site open in the browser must not be able to control the TV."""
             origin = self.headers.get("Origin")
             return (
                 _LOCAL.fullmatch(self.headers.get("Host", "")) is not None
@@ -245,7 +245,7 @@ def make_server(app: App, port: int) -> ThreadingHTTPServer:
 
 
 def serve(cfg: Config, attached: bool = False) -> None:
-    """`attached` : s'arrêter avec le programme qui nous a lancés."""
+    """`attached`: stop along with the program that started us."""
     app = App(cfg)
     server = make_server(app, cfg.port)
 
@@ -255,7 +255,7 @@ def serve(cfg: Config, attached: bool = False) -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     if attached:
-        # Le tube d'entrée se ferme quand l'app disparaît, même si elle plante : pas d'orphelin.
+        # The input pipe closes when the app goes away, even if it crashes: no orphan.
         threading.Thread(target=lambda: (sys.stdin.buffer.read(), stop()), daemon=True).start()
     missing = cfg.missing()
     app.store.log(

@@ -1,4 +1,4 @@
-"""État durable : positions par fichier, TV choisie, journal."""
+"""Persistent state: position per file, chosen TV, log."""
 
 import json
 import os
@@ -19,7 +19,7 @@ class Store:
         except FileNotFoundError:
             pass
         except (json.JSONDecodeError, TypeError, ValueError):
-            # On garde le fichier abîmé de côté plutôt que d'écraser les positions.
+            # Set the damaged file aside rather than overwriting the positions.
             broken = self.path.with_name(f"state.broken-{int(time.time())}.json")
             self.path.replace(broken)
             self.log("État illisible, reparti de zéro", str(broken), "warn")
@@ -30,7 +30,7 @@ class Store:
         tmp.write_text(json.dumps(self._data, ensure_ascii=False, indent=1))
         os.replace(tmp, self.path)
 
-    # Fichiers
+    # Files
     def file(self, path: str) -> dict:
         with self._lock:
             return dict(self._data["files"].get(path, {}))
@@ -64,7 +64,7 @@ class Store:
         with self._lock:
             self._data["devices"] = devices
             current = self._data["device"]
-            if current:  # même TV, IP éventuellement changée
+            if current:  # same TV, its IP may have changed
                 same = [d for d in devices if d["name"] == current["name"]]
                 self._data["device"] = same[0] if same else current
             elif len(devices) == 1:
@@ -78,7 +78,7 @@ class Store:
             self._save()
             return device
 
-    # Journal
+    # Log
     def log(self, message: str, detail: str = "", level: str = "info") -> None:
         with self._lock:
             event = {"id": self._data["next_event"], "time": time.time(), "level": level}

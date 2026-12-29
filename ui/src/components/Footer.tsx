@@ -24,7 +24,7 @@ export function Footer() {
   );
 }
 
-/** La lecture en cours, quand l'écran montre autre chose. */
+/** The current playback, when the screen shows something else. */
 function MiniPlayer() {
   const { playback: p, showPlayback, togglePause } = useApp();
   const at = usePosition();

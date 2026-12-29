@@ -1,67 +1,69 @@
 # tellyplay
 
-Lit une vidéo locale sur une TV Google TV depuis un Mac : daemon Python (`tellyplay/`), fenêtre Neutralinojs en React (`ui/`).
-À lire avant de changer un comportement, et à mettre à jour avec le code : le README pour l'utilisation et les formats acceptés,
-`docs/developpement.md` pour le rôle de chaque module, l'API et les choix.
+Plays a local video on a Google TV from a Mac: Python daemon (`tellyplay/`), Neutralinojs window in React (`ui/`).
+Read before changing any behaviour, and keep up to date with the code: the README for usage and accepted formats,
+`docs/development.md` for the role of each module, the API and the design choices.
 
-## Commandes
+## Commands
 
 ```sh
-python3 -m venv .venv && .venv/bin/pip install -e .     # installation ; ffmpeg requis, aussi pour les tests
-.venv/bin/python -m unittest                            # tous les tests, environ 30 s
-.venv/bin/python -m unittest tests.test_player          # un seul module
-.venv/bin/python -m tests.demo                          # daemon sur une fausse TV, avec des vidéos d'exemple
+python3 -m venv .venv && .venv/bin/pip install -e .     # setup; ffmpeg is required, for the tests too
+.venv/bin/python -m unittest                            # all tests, about 45 s
+.venv/bin/python -m unittest tests.test_player          # a single module
+.venv/bin/python -m tests.demo                          # daemon on a fake TV, with sample videos
 
 cd ui && pnpm install
-pnpm check                                              # types seulement
-pnpm build                                              # types et construction Vite, dans ui/build
+pnpm check                                              # types only
+pnpm build                                              # types and Vite build, into ui/build
 pnpm app                                                # ui/dist/tellyplay.app
 ```
 
-L'interface n'a pas de tests : vérifier avec `pnpm check`, puis à l'écran avec la démo et `pnpm dev`.
+The interface has no tests: check it with `pnpm check`, then on screen with the demo and `pnpm dev`.
 
 ## Architecture
 
-- Fenêtre et ligne de commande → API HTTP locale (`server.py`) → `player.py` → `media.py` (ffmpeg) et `tv.py` (pychromecast).
-  Sans daemon, la ligne de commande utilise `Player` directement.
-- Chaque lecture vit dans son propre thread. La TV va chercher le fichier elle-même, sur le `FileServer` ouvert le temps de la lecture.
-- La fenêtre relève l'état du daemon chaque seconde (`ui/src/useDaemon.ts`) ; `ui/src/native.ts` est le seul accès aux fonctions natives.
+- Window and command line → local HTTP API (`server.py`) → `player.py` → `media.py` (ffmpeg) and `tv.py` (pychromecast).
+  Without a daemon, the command line uses `Player` directly.
+- Each playback lives in its own thread. The TV fetches the file itself, from the `FileServer` that is open during playback.
+- The window polls the daemon every second (`ui/src/useDaemon.ts`); `ui/src/native.ts` is the only access to native functions.
 
-## Règles et pièges
+## Rules and pitfalls
 
-- L'original n'est jamais modifié et l'image n'est jamais réencodée : les copies vont dans le cache.
-- Tout chemin de fichier passe par `media.canonical`, sinon la position de reprise se perd (liens, accents NFC et NFD).
-- ffmpeg et ffprobe reçoivent leurs arguments en liste, jamais par un shell.
-- L'API n'écoute que sur `127.0.0.1` et refuse les requêtes venant d'un site web (`_allowed` dans `server.py`) : ne pas l'assouplir.
-- Les tests bloquent toute connexion hors de la machine. Passer par `tests/fake_tv.py`, jamais par une vraie TV.
-- La démo et le daemon utilisent le même port, 8421. En changer : `python -m tests.demo PORT`, `TELLYPLAY_PORT` pour le daemon.
-- `TELLYPLAY_BIN` et `TELLYPLAY_PORT` sont figés dans la fenêtre à la construction (`ui/vite.config.js`).
-- Une nouvelle fonction native doit être ajoutée à `nativeAllowList` dans `ui/neutralino.config.json`. Y garder `injectGlobals`.
-- Outils manquants : le daemon installe ffmpeg (`tellyplay/installer.py`), l'app répare ce qui l'empêche de démarrer (`ui/src/setup.sh`,
-  embarqué à la construction : reconstruire l'app après l'avoir changé). `setup.sh` ne fait que regarder et n'écrit rien.
-- Rien ne s'installe sans un clic, et la commande affichée est exactement celle lancée. `POST /install` ne lit rien de la requête.
-- Ne pas mémoriser le chemin de ffmpeg : `Config` le cherche à chaque usage, pour reconnaître un outil installé entre-temps.
-- Simuler une absence : `PATH=/usr/bin:/bin` et `TELLYPLAY_EXTRA_PATH=/un/dossier/vide`, jamais en désinstallant un outil.
-- Pas d'icône de barre de menus : avec elle, Neutralino 6.11 plante en quittant.
-- Les couleurs par défaut de Tailwind sont désactivées : utiliser celles de `ui/src/style.css` (`ink`, `soft`, `accent`…).
-- La version est écrite à trois endroits : `pyproject.toml`, `ui/package.json`, `ui/neutralino.config.json`.
+- The original is never modified and the picture is never re-encoded: copies go to the cache.
+- Every file path goes through `media.canonical`, otherwise the resume position is lost (symlinks, NFC and NFD accents).
+- ffmpeg and ffprobe get their arguments as a list, never through a shell.
+- The API only listens on `127.0.0.1` and refuses requests coming from a website (`_allowed` in `server.py`): do not relax this.
+- The tests block any connection leaving the machine. Use `tests/fake_tv.py`, never a real TV.
+- The demo and the daemon use the same port, 8421. To change it: `python -m tests.demo PORT`, `TELLYPLAY_PORT` for the daemon.
+- `TELLYPLAY_BIN` and `TELLYPLAY_PORT` are baked into the window at build time (`ui/vite.config.js`).
+- A new native function must be added to `nativeAllowList` in `ui/neutralino.config.json`. Keep `injectGlobals` there.
+- Missing tools: the daemon installs ffmpeg (`tellyplay/installer.py`), the app repairs what keeps the daemon from starting
+  (`ui/src/setup.sh`, embedded at build time: rebuild the app after changing it). `setup.sh` only looks and writes nothing.
+- Nothing is installed without a click, and the command shown is exactly the one that runs. `POST /install` reads nothing from
+  the request.
+- Do not cache the path to ffmpeg: `Config` looks it up on every use, so a tool installed in the meantime is recognised.
+- To simulate a missing tool: `PATH=/usr/bin:/bin` and `TELLYPLAY_EXTRA_PATH=/some/empty/folder`, never by uninstalling it.
+- No menu bar icon: with one, Neutralino 6.11 crashes on quit.
+- Tailwind's default colours are disabled: use those in `ui/src/style.css` (`ink`, `soft`, `accent`…).
+- The version is written in three places: `pyproject.toml`, `ui/package.json`, `ui/neutralino.config.json`.
 
 ## Conventions
 
-- Textes affichés, commentaires, documentation et messages de commit en français ; identifiants en anglais.
-- Commits conventionnels : `feat:`, `fix:`, `refactor:`, `docs:`…
-- Dépôt destiné à être public : aucune donnée personnelle (chemin de dossier personnel, adresse IP, nom de TV, vrai titre de vidéo),
-  y compris dans les exemples et les tests.
+- Documentation, comments and commit messages in English, text shown to users in French: see `.claude/rules/english-docs.md`.
+- Conventional commits: `feat:`, `fix:`, `refactor:`, `docs:`…
+- The repository is meant to be public: no personal data (home folder path, IP address, TV name, title of a video someone owns),
+  including in examples and tests.
 
 ## README
 
-- Il s'adresse à qui découvre le projet : les détails techniques vont dans `docs/developpement.md`.
-- `docs/captures/` : chaque écran en clair et en sombre, à refaire si l'interface change. Seulement des films libres, crédités
-  dans le README, et une TV fictive.
+- It is for people discovering the project: technical details go to `docs/development.md`.
+- `docs/screenshots/`: each screen in light and dark, to be redone when the interface changes. Only free films, credited in the
+  README, and a made-up TV.
 
-## Icône
+## Icon
 
-- `design/icon.svg` : l'icône validée de l'app, « Double lumière » (deux triangles de lecture emboîtés, style Fluent 2). C'est la source à utiliser partout où l'icône apparaît.
-- `ui/icon.svg` : la copie que `ui/scripts/pack.sh` met dans l'app Mac. À recopier depuis `design/icon.svg` si celle-ci change.
-- Pas de filtre SVG (`filter`, flou) dans l'icône : `sips`, utilisé par `pack.sh`, les ignore. Les ombres sont faites de contours superposés.
-- `design/icons/` : les pistes explorées et leurs planches (`planche.html`), pour mémoire.
+- `design/icon.svg`: the approved app icon, "Double lumière" (two nested play triangles, Fluent 2 style). This is the source to
+  use wherever the icon appears.
+- `ui/icon.svg`: the copy that `ui/scripts/pack.sh` puts in the Mac app. Copy it again from `design/icon.svg` if that one changes.
+- No SVG filter (`filter`, blur) in the icon: `sips`, used by `pack.sh`, ignores them. Shadows are made of stacked outlines.
+- `design/icons/`: the ideas explored and their boards (`planche.html`), kept as an archive, in French and under the former name.

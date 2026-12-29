@@ -1,4 +1,4 @@
-# Accélérateurs facultatifs de l'outil neu : rien à compiler.
+# Optional accelerators for the neu tool: nothing to compile.
 allowBuilds:
   bufferutil: false
   es5-ext: false

@@ -26,7 +26,7 @@ export function day(epoch: number, now = new Date()): string {
   return `le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
 }
 
-// Codes ISO 639-2/B des conteneurs, qu'Intl ne connaît pas.
+// ISO 639-2/B codes used by containers, which Intl does not know.
 const CODES: Record<string, string> = { fre: "fr", ger: "de", chi: "zh", dut: "nl", gre: "el", cze: "cs", rum: "ro" };
 const names = new Intl.DisplayNames("fr", { type: "language" });
 
@@ -40,7 +40,7 @@ export function language(code: string): string {
   }
 }
 
-/** Minuscule initiale, sauf pour un sigle comme MP4. */
+/** Lowercase the first letter, except for an acronym such as MP4. */
 export const lower = (text: string) => (/^.[A-Z0-9]/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
 
 export const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);

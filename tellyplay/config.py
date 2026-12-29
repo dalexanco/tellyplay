@@ -1,4 +1,4 @@
-"""Chemins et réglages. Tout est surchargeable par variable d'environnement (tests)."""
+"""Paths and settings. Everything can be overridden with environment variables (tests)."""
 
 import os
 import shutil
@@ -7,11 +7,11 @@ from pathlib import Path
 
 HOST = "127.0.0.1"
 TOOLS = ("ffmpeg", "ffprobe")
-FORMULA = "ffmpeg"  # la formule Homebrew qui fournit les deux
+FORMULA = "ffmpeg"  # the Homebrew formula that provides both
 
 
 def _tool(name: str) -> str:
-    """launchd ne connaît pas /opt/homebrew/bin : on l'ajoute."""
+    """launchd does not know about /opt/homebrew/bin, so add it."""
     override = os.environ.get(f"TELLYPLAY_{name.upper()}")
     if override:
         return override
@@ -29,11 +29,11 @@ class Config:
     data_dir: Path = field(default_factory=lambda: _dir("TELLYPLAY_DATA", "Library/Application Support/tellyplay"))
     cache_dir: Path = field(default_factory=lambda: _dir("TELLYPLAY_CACHE", "Library/Caches/tellyplay"))
     port: int = field(default_factory=lambda: int(os.environ.get("TELLYPLAY_PORT", "8421")))
-    poll_seconds: float = 5.0  # enregistrement de la position
-    start_attempts: int = 3  # la TV refuse parfois d'ouvrir le lecteur
+    poll_seconds: float = 5.0  # how often the position is saved
+    start_attempts: int = 3  # the TV sometimes refuses to open the player
     retry_seconds: float = 2.0
 
-    # Cherchés à chaque usage : un outil installé pendant que le daemon tourne est reconnu aussitôt.
+    # Looked up on every use: a tool installed while the daemon is running is picked up right away.
     @property
     def ffmpeg(self) -> str:
         return _tool("ffmpeg")

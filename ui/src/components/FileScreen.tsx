@@ -33,13 +33,13 @@ export function FileScreen({ file: f }: { file: Analysis }) {
   );
 }
 
-/** Le fichier avait été envoyé tel quel, et une copie convertie reste à essayer. */
+/** The file was sent as is, and a converted copy is still worth trying. */
 function useRawRejected(f: Analysis): boolean {
   const { outcome, sentRaw } = useApp();
   return outcome?.phase === "rejected" && sentRaw && f.verdict === "convert";
 }
 
-/** Ce qui s'est passé, ou ce qui va se passer. */
+/** What happened, or what is about to happen. */
 function Advice({ file: f }: { file: Analysis }) {
   const { outcome, status } = useApp();
   const rawRejected = useRawRejected(f);
@@ -75,7 +75,7 @@ const Say = ({ tone, title, children }: { tone: "bad" | "warn"; title: string; c
   </>
 );
 
-/** Les boutons qui vont avec le conseil. */
+/** The buttons that go with the advice. */
 function Choices({ file: f }: { file: Analysis }) {
   const { outcome, status, scanning, open, scan, play, selectTab } = useApp();
   const rawRejected = useRawRejected(f);
@@ -123,7 +123,7 @@ function AudioChoice({ file: f }: { file: Analysis }) {
   );
 }
 
-/** Détail par flux, et de quoi passer outre la conversion. */
+/** Details per stream, and a way to skip the conversion. */
 function Details({ file: f }: { file: Analysis }) {
   const { status, play } = useApp();
   return (

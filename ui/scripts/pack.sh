@@ -1,6 +1,6 @@
 #!/bin/bash
-# Assemble tellyplay.app. `neu build --macos-bundle` se contente de renommer le binaire en .app :
-# il manque alors Info.plist, l'icône et la signature.
+# Assemble tellyplay.app. `neu build --macos-bundle` merely renames the binary to .app:
+# Info.plist, the icon and the signature are then missing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -5,7 +5,7 @@ import type { Need } from "../useSetup";
 import { useApp } from "../useTellyplay";
 import { Button, Row, Verdict } from "./ui";
 
-/** Ce qui manque, à quoi ça sert, comment l'installer. La suite s'affiche seule dès que c'est réglé. */
+/** What is missing, what it is for, how to install it. The next step shows up by itself once this is settled. */
 export function Setup() {
   const { online, setup } = useApp();
   const { need, close } = setup;
@@ -45,7 +45,7 @@ function useSteps(): Step[] {
     { title: "Le daemon de tellyplay", purpose: "Lit les vidéos et parle à la TV, avec la bibliothèque PyChromecast.", ok: !!online, needs: ["venv", "repo", "custom"] },
     { title: "ffmpeg et ffprobe", purpose: "Analysent chaque vidéo et préparent une copie que la TV sait lire.", ok: tools, needs: ["ffmpeg"] },
   ];
-  // Homebrew n'est pas nécessaire en soi : on n'en parle que s'il manque pour installer le reste.
+  // Homebrew is not required in itself: only mention it when it is missing and needed to install the rest.
   if (need === "brew") steps.unshift({ title: "Homebrew", purpose: "Installe ce qui manque ci-dessous.", ok: false, needs: ["brew"] });
   return steps.map(({ ok, ...step }) => ({ ...step, state: step.needs.includes(need) ? "now" : ok ? "ok" : "later" }));
 }
@@ -150,7 +150,7 @@ function Command({ text }: { text: string }) {
   );
 }
 
-/** Ce qu'écrit la commande, toujours calé sur la dernière ligne. */
+/** What the command prints, always scrolled to the last line. */
 function Output({ install }: { install: Install }) {
   const box = useRef<HTMLPreElement>(null);
   const text = install.lines.join("\n");
@@ -159,7 +159,7 @@ function Output({ install }: { install: Install }) {
   }, [text]);
   const shown = !!text && install.state !== "idle";
   useEffect(() => {
-    if (shown) box.current?.scrollIntoView({ block: "nearest" }); // la fenêtre est petite
+    if (shown) box.current?.scrollIntoView({ block: "nearest" }); // the window is small
   }, [shown, install.state]);
   if (!shown) return null;
   return (

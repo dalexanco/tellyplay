@@ -1,4 +1,4 @@
-/** Ce que seule l'app native sait faire. Dans un simple navigateur, tout reste inactif. */
+/** What only the native app can do. In a plain browser, all of this stays inactive. */
 import { init, os, window as win } from "@neutralinojs/lib";
 import setupScript from "./setup.sh?raw";
 
@@ -6,7 +6,7 @@ const native = "NL_PORT" in window;
 export const available = native;
 
 export function start(onFiles: (paths: string[]) => void, onOpen: () => void, onDaemonExit: () => void): void {
-  // Neutralino transmet ses événements à window : le chemin complet est dans detail.
+  // Neutralino dispatches its events on window: the full path is in detail.
   window.addEventListener("filesDropped", (e) => {
     const detail = (e as CustomEvent).detail;
     const paths = Array.isArray(detail) ? detail : (detail?.files ?? detail?.paths ?? []);
@@ -14,9 +14,9 @@ export function start(onFiles: (paths: string[]) => void, onOpen: () => void, on
   });
   if (!native) return;
   init();
-  // Fermer ne fait que masquer : quitter arrêterait le daemon, donc le film.
-  // Un clic sur l'icône du Dock rouvre la fenêtre, Neutralino s'en charge.
-  // Pas d'icône de barre de menus : avec elle, Neutralino 6.11 plante en quittant (os::cleanupTray).
+  // Closing only hides: quitting would stop the daemon, and therefore the film.
+  // Clicking the Dock icon reopens the window; Neutralino takes care of it.
+  // No menu bar icon: with one, Neutralino 6.11 crashes on quit (os::cleanupTray).
   window.addEventListener("windowClose", () => void win.hide());
   window.addEventListener("spawnedProcess", (e) => {
     const event = (e as CustomEvent<ProcessEvent>).detail;
@@ -29,7 +29,7 @@ export function start(onFiles: (paths: string[]) => void, onOpen: () => void, on
     if ((e as CustomEvent).detail?.id === "open") onOpen();
   });
   window.addEventListener("ready", () => {
-    // Sans menu, macOS n'offre ni ⌘Q ni ⌘C.
+    // Without a menu, macOS provides neither ⌘Q nor ⌘C.
     void win.setMainMenu([
       { id: "app", text: "tellyplay", menuItems: [
         { id: "hide", text: "Masquer tellyplay", action: "hide:", shortcut: "h" },
@@ -61,7 +61,7 @@ export async function pickFile(): Promise<string | undefined> {
 interface ProcessEvent { id: number; action: "stdOut" | "stdErr" | "exit"; data: unknown }
 
 const listeners = new Map<number, (event: ProcessEvent) => void>();
-/** Une commande qui échoue aussitôt peut finir avant que l'on connaisse son numéro. */
+/** A command that fails right away can finish before its id is known. */
 const early: ProcessEvent[] = [];
 
 async function spawn(command: string, onOutput: (text: string) => void, onExit: (code: number) => void): Promise<number> {
@@ -83,7 +83,7 @@ let daemonExit = () => {};
 
 export const ownsDaemon = () => daemon !== null;
 
-/** Le daemon vit et meurt avec l'app. Chemin fixé à la compilation : aucun nom de fichier ne passe par ce shell. */
+/** The daemon lives and dies with the app. Path set at build time: no file name goes through this shell. */
 export async function startDaemon(): Promise<void> {
   if (!native || daemon !== null) return;
   let exited = false;
@@ -99,18 +99,18 @@ export async function stopDaemon(): Promise<void> {
   if (daemon !== null) await os.updateSpawnedProcess(daemon, "exit");
 }
 
-/** Pourquoi le daemon ne démarre pas. Voir setup.sh. */
+/** Why the daemon does not start. See setup.sh. */
 export interface Diagnosis {
   problem: "" | "brew" | "python" | "venv" | "repo" | "custom";
-  command: string; // ce qui règle le problème, s'il y a une commande pour cela
-  rebuild: string; // non vide : la commande efface le .venv actuel
+  command: string; // what fixes the problem, if there is a command for it
+  rebuild: string; // not empty: the command erases the current .venv
   brew: string;
   python: string;
   ffmpeg: string;
   ffprobe: string;
 }
 
-/** Ne fait que regarder. Sans l'app, on ne peut rien savoir du Mac : null. */
+/** Only looks. Without the app, nothing can be known about the Mac: null. */
 export async function diagnose(): Promise<Diagnosis | null> {
   if (!native) return null;
   const args = [setupScript, "tellyplay-setup", __REPO__, __TELLYPLAY__].map(quote).join(" ");
@@ -129,7 +129,7 @@ export async function diagnose(): Promise<Diagnosis | null> {
 
 let repair: number | null = null;
 
-/** Lance la commande affichée par l'assistant, telle quelle. Rend son code de sortie. */
+/** Run the command shown by the assistant, as is. Return its exit code. */
 export async function runRepair(command: string, onOutput: (text: string) => void): Promise<number> {
   try {
     return await new Promise<number>((done, fail) => {
@@ -146,7 +146,7 @@ export async function cancelRepair(): Promise<void> {
 
 export const BREW_SITE = "https://brew.sh";
 
-/** Ouvre le site dans le navigateur ; la fenêtre de l'app ne suit pas les liens externes. */
+/** Open the site in the browser; the app window does not follow external links. */
 export async function openBrewSite(): Promise<void> {
   if (native) await spawn(`exec /usr/bin/open ${BREW_SITE}`, () => {}, () => {});
   else window.open(BREW_SITE, "_blank", "noopener");

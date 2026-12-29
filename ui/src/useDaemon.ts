@@ -4,16 +4,16 @@ import * as native from "./native";
 import { isActive, playbackOf, previewAt, useLiveState } from "./state";
 
 interface DaemonState {
-  online: boolean | null; // null : pas encore de réponse
-  starting: boolean; // le daemon démarre
+  online: boolean | null; // null: no answer yet
+  starting: boolean; // the daemon is starting
   status: Status | null;
   statusAt: number;
-  frame: { path: string; at: number }; // image de repère de la lecture : celle du départ
+  frame: { path: string; at: number }; // reference frame of the playback: the one it started from
   recents: Recent[];
   events: LogEvent[];
   cache: { count: number; bytes: number } | null;
-  diagnosis: native.Diagnosis | null; // relevé quand le daemon n'a pas pu démarrer
-  notice: string; // dernière erreur à montrer
+  diagnosis: native.Diagnosis | null; // taken when the daemon could not start
+  notice: string; // latest error to show
 }
 
 const INITIAL: DaemonState = {
@@ -23,12 +23,12 @@ const INITIAL: DaemonState = {
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** Ce que dit le daemon, relevé chaque seconde. Toutes les fonctions relisent l'état courant : aucune ne périme. */
+/** What the daemon says, polled every second. Every function reads the current state again: none goes stale. */
 export function useDaemon(onEnded: (playback: Playback) => Promise<void>) {
   const { state, get, patch } = useLiveState(INITIAL);
   const boot = useRef<Promise<unknown>>(null);
 
-  /** Exécute une action ; une erreur devient une notice, un silence du daemon l'état arrêté. */
+  /** Run an action; an error becomes a notice, silence from the daemon becomes the stopped state. */
   async function guard(work: () => Promise<unknown>): Promise<boolean> {
     try {
       await work();
@@ -55,7 +55,7 @@ export function useDaemon(onEnded: (playback: Playback) => Promise<void>) {
 
   async function loadLog(): Promise<void> {
     const fresh = await api.events(get().events.at(-1)?.id ?? 0);
-    const { events } = get(); // un autre relevé a pu passer entre-temps
+    const { events } = get(); // another poll may have gone through in the meantime
     const last = events.at(-1)?.id ?? 0;
     const added = fresh.filter((e) => e.id > last);
     if (added.length) patch({ events: [...events, ...added].slice(-500) });
@@ -76,7 +76,7 @@ export function useDaemon(onEnded: (playback: Playback) => Promise<void>) {
     }
   }
 
-  /** Lance le daemon s'il n'y en a pas déjà un, puis attend sa réponse. */
+  /** Start the daemon unless there is one already, then wait for its answer. */
   async function start(): Promise<void> {
     patch({ starting: true });
     try {
@@ -85,7 +85,7 @@ export function useDaemon(onEnded: (playback: Playback) => Promise<void>) {
       for (let i = 0; i < 40 && !get().online; i++) {
         await wait(250);
         await refresh();
-        if (!native.ownsDaemon() && native.available) break; // il s'est arrêté aussitôt : inutile d'attendre
+        if (!native.ownsDaemon() && native.available) break; // it stopped right away: no point in waiting
       }
       if (!get().online) patch({ diagnosis: await native.diagnose() });
     } finally {
@@ -107,7 +107,7 @@ export function useDaemon(onEnded: (playback: Playback) => Promise<void>) {
       await guard(refresh);
       if (mounted) timer = window.setTimeout(loop, 1000);
     };
-    // StrictMode monte deux fois : le daemon n'est lancé qu'une, seul le sondage recommence.
+    // StrictMode mounts twice: the daemon is started only once, only the polling starts over.
     boot.current ??= guard(start);
     void boot.current.then(() => {
       if (mounted) void loop();

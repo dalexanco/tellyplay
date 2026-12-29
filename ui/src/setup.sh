@@ -1,7 +1,7 @@
-# Ce qu'il faut pour que le daemon démarre, et la commande qui règle le premier manque.
-# Arguments : le dossier du dépôt, la commande tellyplay que lance l'app.
-# N'installe rien et n'écrit rien : l'app affiche `command`, puis la lance telle quelle si on le demande.
-# Passé à /bin/sh par l'app (ui/src/native.ts), testé par tests/test_setup.py.
+# What the daemon needs in order to start, and the command that fixes the first thing missing.
+# Arguments: the repository folder, the tellyplay command the app runs.
+# Installs nothing and writes nothing: the app shows `command`, then runs it as is when asked to.
+# Passed to /bin/sh by the app (ui/src/native.ts), tested by tests/test_setup.py.
 repo=${1%/}
 bin=$2
 venv=$repo/.venv
@@ -16,7 +16,7 @@ find_tool() (
 
 recent() { "$1" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; }
 
-# Celui d'Apple, dans /usr/bin, est trop ancien, et l'appeler peut ouvrir une fenêtre d'installation de Xcode.
+# Apple's, in /usr/bin, is too old, and calling it can open an Xcode installation window.
 find_python() (
   IFS=:
   for dir in $search; do
@@ -27,7 +27,7 @@ find_python() (
   done
 )
 
-# Entre apostrophes seulement si le chemin l'exige : la commande est faite pour être lue.
+# Quoted only when the path requires it: the command is meant to be read.
 quote() {
   case $1 in
     *[!A-Za-z0-9_./@+-]*) printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")" ;;
@@ -40,7 +40,7 @@ python=$(find_python)
 problem= command= rebuild=
 
 if [ "$bin" != "$venv/bin/tellyplay" ]; then
-  # Commande choisie à la main (TELLYPLAY_BIN) : on ne touche pas à un environnement inconnu.
+  # Command chosen by hand (TELLYPLAY_BIN): leave an unknown environment alone.
   "$bin" --help >/dev/null 2>&1 || problem=custom
 elif [ ! -f "$repo/pyproject.toml" ]; then
   problem=repo
@@ -49,7 +49,7 @@ elif ! "$bin" --help >/dev/null 2>&1; then
   if recent "$venv/bin/python" && "$venv/bin/python" -m pip --version >/dev/null 2>&1; then
     problem=venv command=$install
   elif [ -n "$python" ]; then
-    # --clear : un environnement abîmé (Python désinstallé, trop ancien) est refait de zéro.
+    # --clear: a broken environment (Python uninstalled, too old) is rebuilt from scratch.
     clear=
     [ -e "$venv" ] && clear='--clear ' rebuild=1
     problem=venv command="$(quote "$python") -m venv $clear$(quote "$venv") && $install"
@@ -60,7 +60,7 @@ elif ! "$bin" --help >/dev/null 2>&1; then
   fi
 fi
 
-# Python est bon si le daemon démarre avec, même s'il n'est pas dans le PATH.
+# Python is fine if the daemon starts with it, even when it is not in the PATH.
 case $problem in
   python | brew) has_python= ;;
   *) has_python=1 ;;
@@ -68,7 +68,7 @@ esac
 
 echo "problem=$problem"
 echo "command=$command"
-echo "rebuild=$rebuild"  # la commande efface le .venv actuel : l'écran doit le dire
+echo "rebuild=$rebuild"  # the command erases the current .venv: the screen must say so
 echo "brew=$brew"
 echo "python=$has_python"
 echo "ffmpeg=$(find_tool ffmpeg)"

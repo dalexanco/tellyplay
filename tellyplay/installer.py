@@ -1,4 +1,4 @@
-"""Installation de ffmpeg et ffprobe par Homebrew, seulement quand l'utilisateur la demande."""
+"""Install ffmpeg and ffprobe with Homebrew, only when the user asks for it."""
 
 import os
 import shlex
@@ -15,11 +15,11 @@ MAX_LINES = 200
 
 
 class InstallError(Exception):
-    """L'installation ne peut pas être lancée."""
+    """The installation cannot be started."""
 
 
 def advice(missing: list[str], cfg: Config) -> str:
-    """Ce qu'il faut taper soi-même, pour la ligne de commande."""
+    """What to type yourself, for the command line."""
     names = " et ".join(missing)
     verb = "sont introuvables" if len(missing) > 1 else "est introuvable"
     if cfg.brew:
@@ -28,7 +28,7 @@ def advice(missing: list[str], cfg: Config) -> str:
 
 
 class Installer:
-    """Une installation à la fois. États : idle, running, failed, done."""
+    """One installation at a time. States: idle, running, failed, done."""
 
     def __init__(self, cfg: Config, log: Callable[..., None]):
         self.cfg, self.log = cfg, log
@@ -44,7 +44,7 @@ class Installer:
         return [brew, "install", FORMULA] if brew else None
 
     def status(self) -> dict:
-        """`command` est exactement ce que lancera start(), ou None sans Homebrew."""
+        """`command` is exactly what start() will run, or None without Homebrew."""
         command = self._command()
         with self._lock:
             return {
@@ -66,7 +66,7 @@ class Installer:
             self._lines.clear()
             self._error, self._cancelled = "", False
             try:
-                # Sans terminal ni entrée : brew ne pose pas de question, et sudo ne peut pas demander de mot de passe.
+                # No terminal and no input: brew asks no questions, and sudo cannot prompt for a password.
                 self._proc = subprocess.Popen(
                     command,
                     stdin=subprocess.DEVNULL,
@@ -116,7 +116,7 @@ class Installer:
             self.log("Installation annulée")
 
     def cancel(self) -> None:
-        """Arrête brew et ce qu'il a lancé. Sans effet si rien ne tourne."""
+        """Stop brew and whatever it started. No effect if nothing is running."""
         with self._lock:
             if self._state != "running":
                 return

@@ -1,4 +1,4 @@
-"""Enchaîne analyse, copie, lancement et suivi de la lecture."""
+"""Chain analysis, copy, launch and playback tracking."""
 
 import os
 import subprocess
@@ -22,24 +22,24 @@ class PlayerError(Exception):
 class _Job:
     def __init__(self, path: str, device: dict, at: float | None, audio: int, convert: bool):
         self.path, self.device, self.at, self.audio, self.convert = path, device, at, audio, convert
-        self.cancel = threading.Event()  # abandonner dès que possible
-        self.quit_app = False  # à l'arrêt, ramener la TV à son accueil
+        self.cancel = threading.Event()  # give up as soon as possible
+        self.quit_app = False  # when stopping, send the TV back to its home screen
         self.session: Session | None = None
         self.thread: threading.Thread | None = None
 
 
 class Player:
-    """Une seule lecture à la fois. Chaque lecture vit dans son propre thread."""
+    """One playback at a time. Each playback lives in its own thread."""
 
     def __init__(self, cfg: Config, store: Store, tv: Tv | None = None):
         self.cfg, self.store = cfg, store
         self.tv = tv or Tv()
-        self._lock = threading.RLock()  # protège l'état
-        self._start_lock = threading.Lock()  # un lancement à la fois
+        self._lock = threading.RLock()  # guards the state
+        self._start_lock = threading.Lock()  # one launch at a time
         self._job: _Job | None = None
         self._state: dict = {"phase": "idle"}
 
-    # Lecture de l'état
+    # Reading the state
     def status(self) -> dict:
         with self._lock:
             state, job = dict(self._state), self._job
@@ -58,9 +58,9 @@ class Player:
             if self._job is job:
                 self._state.update(values)
 
-    # Commandes
+    # Commands
     def play(self, path: str, ip: str | None = None, at: float | None = None, audio: int | None = None, convert=True):
-        """`at` à None : reprendre à la dernière position relevée."""
+        """`at` is None: resume at the last recorded position."""
         path = media.canonical(path)
         if not Path(path).is_file():
             raise PlayerError("Fichier introuvable")
@@ -79,7 +79,7 @@ class Player:
             job.thread.start()
 
     def _abandon(self) -> None:
-        """Arrête la lecture en cours, position gardée, sans fermer l'app de la TV : la suivante la réutilise."""
+        """Stop the current playback, keeping the position, without closing the TV app: the next one reuses it."""
         job = self._job
         if job and job.thread and job.thread.is_alive():
             job.cancel.set()
@@ -88,7 +88,7 @@ class Player:
                 raise PlayerError("La lecture précédente ne s'arrête pas")
 
     def close(self) -> None:
-        """Avant de s'arrêter : le fichier ne sera plus servi, autant rendre la TV."""
+        """Before shutting down: the file will no longer be served, so give the TV back."""
         with self._start_lock:
             if self._job:
                 self._job.quit_app = True
@@ -128,7 +128,7 @@ class Player:
             raise PlayerError("La TV n'a pas répondu") from err
         self.store.update_file(job.path, position=self._position(job))
 
-    # Déroulé d'une lecture
+    # Course of a playback
     def _run(self, job: _Job) -> None:
         try:
             info = media.analyze(job.path, self.cfg, job.audio)
@@ -139,7 +139,7 @@ class Player:
             self.store.log(f"Préparation annulée : {Path(job.path).name}")
         except (MediaError, TvError) as err:
             self._fail(job, "error", str(err), getattr(err, "detail", ""))
-        except Exception as err:  # un bug ne doit pas laisser la fenêtre bloquée sur « en cours »
+        except Exception as err:  # a bug must not leave the window stuck on "in progress"
             self._fail(job, "error", "Erreur interne", f"{type(err).__name__} : {err}")
 
     def _fail(self, job: _Job, phase: str, message: str, detail: str = "") -> None:
@@ -203,14 +203,14 @@ class Player:
 
     @staticmethod
     def _keep_awake() -> subprocess.Popen | None:
-        """Un Mac qui s'endort ne sert plus le fichier."""
+        """A sleeping Mac no longer serves the file."""
         try:
             return subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())])
         except OSError:
             return None
 
     def _follow(self, job: _Job, session: Session) -> None:
-        """Suit la lecture jusqu'à sa fin ou jusqu'à l'abandon demandé."""
+        """Follow the playback until it ends or is cancelled."""
         announced, saved_at = False, time.monotonic()
         while not session.ended and not job.cancel.is_set():
             session.wait(0.2)
@@ -246,7 +246,7 @@ class Player:
         elif not session.started:
             self._fail(job, "error", "La lecture n'a pas démarré", detail)
         elif reason in ("stopped", "closed"):
-            # Geste probable à la télécommande : ce n'est pas une panne.
+            # Probably someone using the remote: not a failure.
             self._set(job, phase="cut", position=position, message="Lecture quittée depuis la TV")
             self.store.log(f"Lecture quittée depuis la TV, position gardée à {hms(position)}", detail, "warn")
         else:

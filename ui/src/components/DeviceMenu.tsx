@@ -17,7 +17,7 @@ export function DeviceMenu() {
       closeDevices();
       document.getElementById("device")?.focus();
     };
-    // En capture : le menu se ferme avant l'action du bouton cliqué, qui peut le rouvrir.
+    // Capture phase: the menu closes before the clicked button acts, and that button may reopen it.
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey);
     return () => {

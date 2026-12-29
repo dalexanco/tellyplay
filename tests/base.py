@@ -1,4 +1,4 @@
-"""Outils communs. Les tests ne parlent qu'à une fausse TV locale : toute connexion sortante est bloquée."""
+"""Shared helpers. The tests only talk to a local fake TV: any outgoing connection is blocked."""
 
 import atexit
 import shutil
@@ -40,7 +40,7 @@ H264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
 
 
 def sample(name: str, *args: str) -> str:
-    """Fabrique une vraie petite vidéo d'une minute, une seule fois."""
+    """Build a real, small one-minute video, only once."""
     path = MEDIA / name
     if not path.exists():
         srt = MEDIA / "sub.srt"
@@ -70,7 +70,7 @@ def hevc() -> str:
 
 
 class LocalTv(Tv):
-    """Vrai client, mais la recherche ne sonde pas le réseau."""
+    """Real client, but scanning does not probe the network."""
 
     def __init__(self, found: list[dict]):
         super().__init__(grace=1.5, start_timeout=1.5, connect_timeout=3)

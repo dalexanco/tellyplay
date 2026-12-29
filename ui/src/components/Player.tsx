@@ -35,12 +35,12 @@ function TimeLeft() {
 function SeekBar() {
   const { playback, seek } = useApp();
   const position = usePosition();
-  const [dragged, setDragged] = useState<number | null>(null); // position visée, jusqu'à la réponse du daemon
+  const [dragged, setDragged] = useState<number | null>(null); // target position, until the daemon answers
   const slider = useRef<HTMLInputElement>(null);
   const duration = playback.duration ?? 0;
   const at = dragged ?? position;
 
-  // onChange de React suit chaque mouvement ; seul l'événement natif « change » dit que le curseur est lâché.
+  // React's onChange follows every move; only the native "change" event tells that the slider was released.
   useEffect(() => {
     const input = slider.current!;
     let seeking = false;
@@ -49,9 +49,9 @@ function SeekBar() {
       seeking = true;
       await seek(target);
       seeking = false;
-      setDragged((now) => (now === target ? null : now)); // sauf si on fait déjà glisser ailleurs
+      setDragged((now) => (now === target ? null : now)); // unless it is already being dragged elsewhere
     };
-    // Ramené à son point de départ, le curseur n'émet pas « change » : on rend quand même la barre.
+    // Brought back to where it started, the slider does not emit "change": release the bar anyway.
     const onPointerUp = () => setTimeout(() => {
       if (!seeking) setDragged(null);
     });

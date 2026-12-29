@@ -88,7 +88,7 @@ class Api(Case):
 
 
 class Process(Case):
-    """Le vrai processus, comme launchd ou le terminal le lanceraient, toujours avec la fausse TV."""
+    """The real process, as launchd or the terminal would start it, still with the fake TV."""
 
     def setUp(self):
         super().setUp()
@@ -152,5 +152,5 @@ class Process(Case):
 
     def test_attached_daemon_stops_with_its_parent(self):
         daemon = self.daemon_playing("--attached", stdin=subprocess.PIPE)
-        daemon.stdin.close()  # ce que voit le daemon quand l'app quitte ou plante
+        daemon.stdin.close()  # what the daemon sees when the app quits or crashes
         self.assert_clean_stop(daemon)

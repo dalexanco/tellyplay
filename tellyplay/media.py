@@ -1,4 +1,4 @@
-"""Analyse d'un fichier, verdict de compatibilité et copie convertie."""
+"""File analysis, compatibility verdict and converted copy."""
 
 import hashlib
 import json
@@ -17,7 +17,7 @@ from .config import Config
 
 
 class MediaError(Exception):
-    """Erreur à montrer telle quelle ; `detail` va dans le journal."""
+    """Error to show as is; `detail` goes to the log."""
 
     def __init__(self, message: str, detail: str = ""):
         super().__init__(message)
@@ -32,7 +32,7 @@ class Cancelled(Exception):
 class Check:
     name: str
     found: str
-    fix: str = ""  # vide : rien à changer
+    fix: str = ""  # empty: nothing to change
     blocking: bool = False
 
 
@@ -53,9 +53,9 @@ class Analysis:
 
 
 def canonical(path: str) -> str:
-    """Un seul nom par fichier, sinon la position se perd.
+    """One name per file, otherwise the position is lost.
 
-    Un dossier synchronisé est souvent un lien, et « é » s'écrit de deux façons.
+    A synced folder is often a symlink, and "é" can be written in two ways.
     """
     real = os.path.realpath(os.path.expanduser(path))
     composed = unicodedata.normalize("NFC", real)
@@ -107,7 +107,7 @@ def _channels(n: int) -> str:
 
 
 def analyze(path: str, cfg: Config, audio_index: int = 0) -> Analysis:
-    """Règle de départ : MP4, H.264 8 bits, AAC-LC stéréo, aucun flux de sous-titres."""
+    """Baseline rule: MP4, 8-bit H.264, stereo AAC-LC, no subtitle stream."""
     file = Path(path)
     if not file.is_file():
         raise MediaError("Fichier introuvable", path)
@@ -132,7 +132,7 @@ def analyze(path: str, cfg: Config, audio_index: int = 0) -> Analysis:
 
     video = videos[0]
     codec, pix = video.get("codec_name", "?"), video.get("pix_fmt", "?")
-    # Seul le 4:2:0 8 bits a été vérifié sur la TV ; l'app ne réencode jamais l'image.
+    # Only 8-bit 4:2:0 was verified on the TV; the app never re-encodes the picture.
     video_ok = codec == "h264" and pix in ("yuv420p", "yuvj420p")
     size = f"{video.get('width')}×{video.get('height')}"
     codec_label = {"h264": "H.264", "hevc": "HEVC", "av1": "AV1", "mpeg4": "MPEG-4"}.get(codec, codec)
@@ -183,7 +183,7 @@ def analyze(path: str, cfg: Config, audio_index: int = 0) -> Analysis:
 
 
 def copy_path(path: str, audio_index: int, cfg: Config) -> Path:
-    """La copie dépend du contenu (taille, date) : un fichier remplacé est reconverti."""
+    """The copy depends on the content (size, date): a replaced file is converted again."""
     stat = Path(path).stat()
     key = f"{path}\0{stat.st_size}\0{stat.st_mtime_ns}\0{audio_index}"
     return cfg.cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:24]}.mp4"
@@ -195,12 +195,12 @@ def convert(
     on_progress: Callable[[float], None] = lambda _: None,
     cancel: threading.Event | None = None,
 ) -> Path:
-    """Remux en MP4 : image copiée, une piste audio, pas de sous-titres. L'original n'est jamais touché."""
+    """Remux to MP4: picture copied, one audio track, no subtitles. The original is never touched."""
     target = copy_path(info.path, info.audio_index, cfg)
     if target.exists():
         return target
     cfg.cache_dir.mkdir(parents=True, exist_ok=True)
-    # +faststart réécrit le fichier, mais sur place : une fois la taille suffit, avec une marge.
+    # +faststart rewrites the file, but in place: its size once is enough, plus a margin.
     if shutil.disk_usage(cfg.cache_dir).free < info.size * 1.1 + 200e6:
         raise MediaError("Pas assez de place sur le disque pour la copie", f"{info.size / 1e9:.1f} Go nécessaires")
 
@@ -242,7 +242,7 @@ def convert(
 
 
 def frame(path: str, position: float, cfg: Config) -> bytes:
-    """Image de repère, à la position de reprise."""
+    """Reference frame, at the resume position."""
     target = cfg.cache_dir / "frames" / f"{copy_path(path, 0, cfg).stem}-{int(position)}.jpg"
     if target.exists():
         return target.read_bytes()

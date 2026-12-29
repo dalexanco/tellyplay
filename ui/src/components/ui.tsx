@@ -8,7 +8,7 @@ const KINDS = {
   main: "min-h-11.5 border border-accent bg-accent px-5 text-[16px] font-semibold text-on-accent not-disabled:hover:brightness-112",
   link: "min-h-8 font-medium text-accent underline underline-offset-3",
   quiet: "min-h-9.5 border border-transparent px-2.5 font-medium text-soft not-disabled:hover:bg-tint",
-  /** Texte cliquable : le <b> qu'il contient est souligné au survol. */
+  /** Clickable text: the <b> inside it is underlined on hover. */
   title: "text-left font-normal not-disabled:hover:[&_b]:underline [&_b]:block",
 };
 
@@ -18,7 +18,7 @@ export function Button({ kind = "normal", className = "", ...props }: ButtonProp
   return <button type="button" className={`rounded-[9px] disabled:opacity-45 ${KINDS[kind]} ${className}`} {...props} />;
 }
 
-/** Choix exclusif entre quelques boutons accolés. */
+/** Exclusive choice between a few adjoining buttons. */
 export function Segmented<T extends string>({ value, options, onChange, as: Tag = "div" }: {
   value: T;
   options: Record<T, string>;
@@ -66,7 +66,7 @@ export const Progress = ({ percent, className }: { percent: number; className: s
   </span>
 );
 
-/** Image de la vidéo ; le fond reste seul si elle ne peut pas être extraite. */
+/** Frame of the video; only the background remains if it cannot be extracted. */
 export function Frame({ src, className = "rounded-md" }: { src?: string; className?: string }) {
   const [failed, setFailed] = useState<string>();
   return (
@@ -78,7 +78,7 @@ export function Frame({ src, className = "rounded-md" }: { src?: string; classNa
   );
 }
 
-/** La vidéo dans un cadre de TV, et à côté ce qu'on en dit. */
+/** The video in a TV frame, with what there is to say about it next to it. */
 export function Stage({ path, at, title, sub, children }: {
   path: string;
   at: number;

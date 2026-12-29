@@ -1,8 +1,8 @@
-"""Daemon complet branché sur la fausse TV, avec des vidéos d'exemple : pour essayer la fenêtre sans vraie TV.
+"""Full daemon wired to the fake TV, with sample videos: try the window without a real TV.
 
     .venv/bin/python -m tests.demo [port]
 
-Incidents : curl -d '{"do":"home"}' 127.0.0.1:8421/demo   (home, drop, idle, reject, ok, refuse)
+Incidents: curl -d '{"do":"home"}' 127.0.0.1:8421/demo   (home, drop, idle, reject, ok, refuse)
 """
 
 import sys

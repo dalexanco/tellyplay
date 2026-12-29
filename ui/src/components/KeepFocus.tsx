@@ -1,8 +1,8 @@
 import { Component, type ReactNode } from "react";
 
 /**
- * Quand un écran en remplace un autre, rend le focus au bouton de même identifiant
- * (« Ouvrir… », « Arrêter », « Pause »…). React n'a pas d'équivalent en hook de getSnapshotBeforeUpdate.
+ * When one screen replaces another, give focus back to the button with the same id
+ * (open, stop, pause…). React has no hook equivalent of getSnapshotBeforeUpdate.
  */
 export class KeepFocus extends Component<{ children: ReactNode }> {
   override getSnapshotBeforeUpdate(): string {

@@ -1,4 +1,4 @@
-"""Ligne de commande. Passe par le daemon s'il tourne, sinon lit au premier plan."""
+"""Command line. Goes through the daemon if it is running, otherwise plays in the foreground."""
 
 import argparse
 import json
@@ -48,7 +48,7 @@ def parse_time(text: str) -> float:
 
 
 def _call(cfg: Config, method: str, route: str, body: dict | None = None) -> dict | None:
-    """Rend None si le daemon ne tourne pas."""
+    """Return None if the daemon is not running."""
     request = urllib.request.Request(
         f"http://{HOST}:{cfg.port}{route}",
         method=method,
@@ -103,7 +103,7 @@ def _ask_resume(position: float) -> float:
 
 
 def _foreground(player: Player) -> int:
-    """Affiche l'avancement jusqu'à la fin. Ctrl-C arrête la lecture et garde la position."""
+    """Show progress until the end. Ctrl-C stops playback and keeps the position."""
     tty = sys.stdout.isatty()
     last = ""
     try:
@@ -128,7 +128,7 @@ def _foreground(player: Player) -> int:
         try:
             player.control("stop")
         except PlayerError:
-            pass  # la lecture s'est terminée entre-temps
+            pass  # playback ended in the meantime
         s = player.status()
     if tty:
         print()
@@ -162,11 +162,11 @@ def main(argv: list[str] | None = None) -> int:
         path = media.canonical(args.file)
 
         remote = None if args.check else _call(cfg, "GET", "/status")
-        tools = remote["tools"] if remote else cfg.tools()  # c'est le daemon qui lira, s'il tourne
+        tools = remote["tools"] if remote else cfg.tools()  # the daemon will do the playing, if it is running
         missing = [name for name, found in tools.items() if not found]
         _warn_missing(missing, cfg)
         if "ffprobe" in missing:
-            return 1  # sans analyse, rien n'est possible ; sans ffmpeg, une vidéo déjà compatible passe
+            return 1  # nothing works without the analysis; without ffmpeg, an already compatible video still plays
         if args.check:
             return _check(path, cfg, args.audio or 0)
         store = Store(cfg.data_dir)
