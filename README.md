@@ -35,6 +35,11 @@ Un daemon déjà lancé dans un terminal est réutilisé.
 `injectGlobals` est indispensable dans `neutralino.config.json` : sans lui, la page construite par Vite n'a accès à aucune
 fonction native et se croit dans un navigateur.
 
+S'il manque ffmpeg, Homebrew, Python ou le `.venv`, un assistant s'affiche au démarrage : il montre la commande à lancer et
+ne l'exécute que sur un clic. Le daemon installe ffmpeg (`tvcast/installer.py`) ; ce qui empêche le daemon de démarrer est
+trouvé par `ui/src/setup.sh` et réparé par l'app. Pour simuler une absence : `PATH=/usr/bin:/bin` et
+`TVCAST_EXTRA_PATH=/un/dossier/vide`.
+
 Pour l'essayer sans vraie TV : `.venv/bin/python -m tests.demo` (voir l'en-tête du fichier pour simuler des incidents).
 
 ## Formats
@@ -89,6 +94,7 @@ Données : `~/Library/Application Support/tvcast/state.json` (positions, TV choi
 | `POST /play` {path, device, at, audio, convert} | sans `at`, reprend à la dernière position |
 | `POST /control` {action, value} | `pause`, `resume`, `stop`, `seek` (absolu), `skip` (relatif) |
 | `POST /device` {ip}, `POST /rescan` | choix et recherche de TV |
+| `POST /install`, `DELETE /install` | installe ffmpeg avec Homebrew, ou annule ; suivi dans `/status` |
 | `GET /events?since=` | journal |
 | `GET /cache`, `DELETE /cache` | copies converties |
 

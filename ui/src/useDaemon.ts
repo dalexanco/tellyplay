@@ -12,12 +12,13 @@ interface DaemonState {
   recents: Recent[];
   events: LogEvent[];
   cache: { count: number; bytes: number } | null;
+  diagnosis: native.Diagnosis | null; // relevé quand le daemon n'a pas pu démarrer
   notice: string; // dernière erreur à montrer
 }
 
 const INITIAL: DaemonState = {
   online: null, starting: true, status: null, statusAt: 0, frame: { path: "", at: 0 },
-  recents: [], events: [], cache: null, notice: "",
+  recents: [], events: [], cache: null, diagnosis: null, notice: "",
 };
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -42,7 +43,7 @@ export function useDaemon(onEnded: (playback: Playback) => Promise<void>) {
   function accept(status: Status): void {
     const before = playbackOf(get().status);
     const now = playbackOf(status);
-    patch({ status, statusAt: performance.now(), online: true });
+    patch({ status, statusAt: performance.now(), online: true, diagnosis: null });
     if (now.path && now.duration && now.path !== get().frame.path) {
       patch({ frame: { path: now.path, at: previewAt(now.position ?? 0, now.duration) } });
     }
@@ -84,7 +85,9 @@ export function useDaemon(onEnded: (playback: Playback) => Promise<void>) {
       for (let i = 0; i < 40 && !get().online; i++) {
         await wait(250);
         await refresh();
+        if (!native.ownsDaemon() && native.available) break; // il s'est arrêté aussitôt : inutile d'attendre
       }
+      if (!get().online) patch({ diagnosis: await native.diagnose() });
     } finally {
       patch({ starting: false });
     }

@@ -10,6 +10,7 @@ import { Home } from "./Home";
 import { KeepFocus } from "./KeepFocus";
 import { Player } from "./Player";
 import { Preparing } from "./Preparing";
+import { Setup } from "./Setup";
 import { TopBar } from "./TopBar";
 import { Alert, Button } from "./ui";
 
@@ -33,11 +34,11 @@ export function App() {
 }
 
 function Content() {
-  const { online, starting, tab, notice, start, dismiss } = useApp();
-  if (starting && !online) return <p className="text-soft" role="status">Démarrage…</p>;
+  const { online, starting, tab, notice, setup, start, dismiss } = useApp();
+  if (starting && !online && !setup.visible) return <p className="text-soft" role="status">Démarrage…</p>;
   return (
     <>
-      {tab === "main" && !online && (
+      {tab === "main" && !online && !setup.visible && (
         <Alert>
           <div className="flex-[1_1_280px]">
             <b className="block">Le daemon s'est arrêté</b>
@@ -52,7 +53,7 @@ function Content() {
           <Button kind="small" onClick={dismiss}>Fermer</Button>
         </Alert>
       )}
-      {tab === "log" ? <Activity /> : <Screen />}
+      {tab === "log" ? <Activity /> : setup.visible ? <Setup /> : <Screen />}
     </>
   );
 }

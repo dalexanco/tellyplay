@@ -16,8 +16,17 @@ export interface Playback {
   message?: string;
 }
 
+/** Une installation, menée par le daemon (ffmpeg) ou par l'app (ce qu'il faut au daemon). */
+export interface Install {
+  command: string | null; // exactement ce qui sera lancé ; null : Homebrew manque
+  state: "idle" | "running" | "failed" | "done";
+  error: string;
+  lines: string[];
+}
+
 export interface Status {
   tools: Record<string, boolean>;
+  install?: Install; // absent d'un daemon plus ancien que l'app
   device: Device | null;
   devices: Device[];
   scanning: boolean;
@@ -84,6 +93,8 @@ export const api = {
   control: (action: string, value?: number) => call<Status>("POST", "/control", { action, value }),
   device: (ip: string) => call<Status>("POST", "/device", { ip }),
   rescan: () => call<Status>("POST", "/rescan", {}),
+  install: () => call<Status>("POST", "/install", {}),
+  cancelInstall: () => call<Status>("DELETE", "/install", {}),
   cache: () => call<{ count: number; bytes: number }>("GET", "/cache"),
   clearCache: () => call<{ count: number; bytes: number }>("DELETE", "/cache", {}),
   frame: (path: string, at: number) =>

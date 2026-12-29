@@ -1,7 +1,9 @@
 /** Ce que seule l'app native sait faire. Dans un simple navigateur, tout reste inactif. */
 import { init, os, window as win } from "@neutralinojs/lib";
+import setupScript from "./setup.sh?raw";
 
 const native = "NL_PORT" in window;
+export const available = native;
 
 export function start(onFiles: (paths: string[]) => void, onOpen: () => void, onDaemonExit: () => void): void {
   // Neutralino transmet ses événements à window : le chemin complet est dans detail.
@@ -17,11 +19,12 @@ export function start(onFiles: (paths: string[]) => void, onOpen: () => void, on
   // Pas d'icône de barre de menus : avec elle, Neutralino 6.11 plante en quittant (os::cleanupTray).
   window.addEventListener("windowClose", () => void win.hide());
   window.addEventListener("spawnedProcess", (e) => {
-    const { id, action } = (e as CustomEvent).detail ?? {};
-    if (id !== daemon || action !== "exit") return;
-    daemon = null;
-    onDaemonExit();
+    const event = (e as CustomEvent<ProcessEvent>).detail;
+    const listener = listeners.get(event.id);
+    if (listener) listener(event);
+    else early.push(event);
   });
+  daemonExit = onDaemonExit;
   window.addEventListener("mainMenuItemClicked", (e) => {
     if ((e as CustomEvent).detail?.id === "open") onOpen();
   });
@@ -55,17 +58,95 @@ export async function pickFile(): Promise<string | undefined> {
   return files[0];
 }
 
+interface ProcessEvent { id: number; action: "stdOut" | "stdErr" | "exit"; data: unknown }
+
+const listeners = new Map<number, (event: ProcessEvent) => void>();
+/** Une commande qui échoue aussitôt peut finir avant que l'on connaisse son numéro. */
+const early: ProcessEvent[] = [];
+
+async function spawn(command: string, onOutput: (text: string) => void, onExit: (code: number) => void): Promise<number> {
+  const { id } = await os.spawnProcess(command);
+  const listener = ({ action, data }: ProcessEvent) => {
+    if (action !== "exit") return onOutput(String(data));
+    listeners.delete(id);
+    onExit(Number(data));
+  };
+  listeners.set(id, listener);
+  for (const event of early.splice(0)) (event.id === id ? listener(event) : early.push(event));
+  return id;
+}
+
+const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
+
 let daemon: number | null = null;
+let daemonExit = () => {};
 
 export const ownsDaemon = () => daemon !== null;
 
 /** Le daemon vit et meurt avec l'app. Chemin fixé à la compilation : aucun nom de fichier ne passe par ce shell. */
 export async function startDaemon(): Promise<void> {
   if (!native || daemon !== null) return;
-  const quoted = `'${__TVCAST__.replaceAll("'", `'\\''`)}'`;
-  daemon = (await os.spawnProcess(`exec ${quoted} daemon --attached`)).id;
+  let exited = false;
+  const id = await spawn(`exec ${quote(__TVCAST__)} daemon --attached`, () => {}, () => {
+    exited = true;
+    daemon = null;
+    daemonExit();
+  });
+  if (!exited) daemon = id;
 }
 
 export async function stopDaemon(): Promise<void> {
   if (daemon !== null) await os.updateSpawnedProcess(daemon, "exit");
+}
+
+/** Pourquoi le daemon ne démarre pas. Voir setup.sh. */
+export interface Diagnosis {
+  problem: "" | "brew" | "python" | "venv" | "repo" | "custom";
+  command: string; // ce qui règle le problème, s'il y a une commande pour cela
+  brew: string;
+  python: string;
+  ffmpeg: string;
+  ffprobe: string;
+}
+
+/** Ne fait que regarder. Sans l'app, on ne peut rien savoir du Mac : null. */
+export async function diagnose(): Promise<Diagnosis | null> {
+  if (!native) return null;
+  const args = [setupScript, "tvcast-setup", __REPO__, __TVCAST__].map(quote).join(" ");
+  let output = "";
+  await new Promise<void>((done, fail) => {
+    spawn(`exec /bin/sh -c ${args}`, (text) => (output += text), () => done()).catch(fail);
+  });
+  const found = { problem: "", command: "", brew: "", python: "", ffmpeg: "", ffprobe: "" };
+  for (const line of output.split("\n")) {
+    const at = line.indexOf("=");
+    const key = line.slice(0, at);
+    if (key in found) found[key as keyof typeof found] = line.slice(at + 1);
+  }
+  return found as Diagnosis;
+}
+
+let repair: number | null = null;
+
+/** Lance la commande affichée par l'assistant, telle quelle. Rend son code de sortie. */
+export async function runRepair(command: string, onOutput: (text: string) => void): Promise<number> {
+  try {
+    return await new Promise<number>((done, fail) => {
+      spawn(command, onOutput, done).then((id) => (repair = id), fail);
+    });
+  } finally {
+    repair = null;
+  }
+}
+
+export async function cancelRepair(): Promise<void> {
+  if (repair !== null) await os.updateSpawnedProcess(repair, "exit");
+}
+
+export const BREW_SITE = "https://brew.sh";
+
+/** Ouvre le site dans le navigateur ; la fenêtre de l'app ne suit pas les liens externes. */
+export async function openBrewSite(): Promise<void> {
+  if (native) await spawn(`exec /usr/bin/open ${BREW_SITE}`, () => {}, () => {});
+  else window.open(BREW_SITE, "_blank", "noopener");
 }
