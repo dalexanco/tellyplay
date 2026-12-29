@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  version:
+    name: Tag matches the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The tag is read from the environment, never pasted into the script.
+      - name: Compare the tag with the three version files
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, tomllib
+
+          with open("pyproject.toml", "rb") as file:
+              found = {"pyproject.toml": tomllib.load(file)["project"]["version"]}
+          for path in ("ui/package.json", "ui/neutralino.config.json"):
+              with open(path) as file:
+                  found[path] = json.load(file)["version"]
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          wrong = {path: version for path, version in found.items() if tag != f"v{version}"}
+          for path, version in wrong.items():
+              print(f"::error file={path}::version {version} does not match the tag")
+          sys.exit(1 if wrong else 0)
+          PY
+
+  checks:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build (${{ matrix.arch }})
+    needs: checks
+    strategy:
+      matrix:
+        include:
+          - { arch: arm64, runner: macos-26 }
+          - { arch: x64, runner: macos-26-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Build tellyplay.app
+        working-directory: ui
+        env:
+          # The path is baked into the app. The default one is inside the runner's checkout, which no other Mac has.
+          TELLYPLAY_BIN: /usr/local/bin/tellyplay
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm app
+      - name: Zip the app
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir assets
+          # ditto keeps the permissions and the signature.
+          ditto -c -k --keepParent ui/dist/tellyplay.app "assets/tellyplay-${GITHUB_REF_NAME#v}-macos-$ARCH.zip"
+      - name: Build the Python package
+        if: matrix.arch == 'arm64' # pure Python: one is enough
+        run: python3 -m pip wheel --no-deps --wheel-dir assets .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets-${{ matrix.arch }}
+          path: assets/
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # the only job that can write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: assets-*
+          path: assets
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          cat > notes.md <<EOF
+          ## Installation
+
+          The app does not work on its own: it starts the \`tellyplay\` command, expected at \`/usr/local/bin/tellyplay\`.
+          With [Homebrew](https://brew.sh) installed, in Terminal:
+
+          \`\`\`sh
+          brew install python ffmpeg
+          "\$(brew --prefix)/bin/python3" -m venv ~/.tellyplay
+          ~/.tellyplay/bin/pip install "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/tellyplay-$version-py3-none-any.whl"
+          sudo mkdir -p /usr/local/bin
+          sudo ln -sf ~/.tellyplay/bin/tellyplay /usr/local/bin/tellyplay
+          \`\`\`
+
+          Then unzip the app for your Mac: \`arm64\` for Apple silicon, \`x64\` for Intel. It needs macOS 13 or later.
+
+          The app is not notarized by Apple, so macOS blocks its first launch. Try to open it, then allow it in
+          System Settings > Privacy & Security > Open Anyway. Only do so if you downloaded it from this page.
+
+          EOF
+          gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "tellyplay $version" --notes-file notes.md --generate-notes
