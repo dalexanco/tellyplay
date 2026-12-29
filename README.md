@@ -5,9 +5,10 @@ sa place : on dépose un fichier, tvcast prépare une copie compatible si besoin
 
 ## Utilisation
 
-Prérequis : Python 3.11+ et `ffmpeg`.
+Prérequis : macOS, Python 3.11+ et `ffmpeg` (`brew install ffmpeg`).
 
 ```sh
+git clone https://github.com/dalexanco/tvcast.git && cd tvcast
 python3 -m venv .venv && .venv/bin/pip install -e .
 source .venv/bin/activate
 
@@ -22,10 +23,12 @@ Si le daemon tourne, la commande lui confie la lecture et rend la main.
 
 ## Fenêtre
 
+Prérequis en plus : Node.js 22.12+ et `pnpm`. L'installation ci-dessus doit être faite : la fenêtre utilise `.venv`.
+
 ```sh
 cd ui && pnpm install
 pnpm app        # construit ui/dist/tvcast.app
-pnpm dev        # dans un navigateur, sans dépôt de fichier ni « Ouvrir… »
+pnpm dev        # dans un navigateur, sans dépôt de fichier ni « Ouvrir… » ; lancer `tvcast daemon` à côté
 ```
 
 L'app lance elle-même le daemon (`.venv/bin/tvcast` de ce dépôt : s'il bouge, il faut la reconstruire) et l'arrête en
@@ -35,7 +38,7 @@ Un daemon déjà lancé dans un terminal est réutilisé.
 `injectGlobals` est indispensable dans `neutralino.config.json` : sans lui, la page construite par Vite n'a accès à aucune
 fonction native et se croit dans un navigateur.
 
-Pour l'essayer sans vraie TV : `.venv/bin/python -m tests.demo` (voir l'en-tête du fichier pour simuler des incidents).
+Pour l'essayer sans vraie TV : `.venv/bin/python -m tests.demo`, à la place du daemon, puis ouvrir la fenêtre (voir l'en-tête du fichier pour simuler des incidents).
 
 ## Formats
 
