@@ -54,8 +54,9 @@ export function useTellyplay() {
   /** A playback has just ended: show what to do next. */
   async function ended(p: Playback): Promise<void> {
     await daemon.loadRecents();
-    const { file } = get();
-    if (p.phase === "finished" || !p.path || (file && file.path !== p.path)) return;
+    const { file, loading } = get();
+    const elsewhere = loading ?? file?.path; // another file is on screen, or about to be
+    if (p.phase === "finished" || !p.path || (elsewhere && elsewhere !== p.path)) return;
     await prepare(p.path);
     const abnormal = p.phase === "cut" || p.phase === "rejected" || p.phase === "error";
     if (abnormal && get().file?.path === p.path) patch({ outcome: p });
@@ -73,7 +74,7 @@ export function useTellyplay() {
       const status = await api.rescan();
       accept(status);
       if (!status.device && status.devices.length) patch({ devicesOpen: true });
-      if (!status.devices.length) {
+      if (!status.found) {
         daemon.patch({ notice: "Aucune TV trouvée. Vérifie qu'elle est allumée et sur le même réseau." });
       }
     } finally {

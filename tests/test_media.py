@@ -32,7 +32,7 @@ class Paths(Case):
         real = self.dir.resolve() / "Été.mp4"
         real.touch()
         (self.dir / "lien").symlink_to(self.dir)
-        for path in (real, self.dir / "lien" / "Été.mp4", self.dir / unicodedata.normalize("NFD", "Été.mp4")):
+        for path in (real, self.dir / "lien" / "Été.mp4", self.dir / unicodedata.normalize("NFD", "Été.mp4"), self.dir / "ÉTÉ.MP4"):
             self.assertEqual(media.canonical(str(path)), str(real))
 
 

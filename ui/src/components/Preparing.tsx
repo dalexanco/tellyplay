@@ -23,7 +23,7 @@ function Step({ playback: p }: { playback: Playback }) {
         <Verdict>Préparation de la copie</Verdict>
         <div className="w-full">
           <Progress percent={percent} className="mb-1.75 h-2.25 rounded-[5px]" />
-          <span className="text-[13.5px] text-soft">{percent} %, la lecture démarre ensuite toute seule</span>
+          <span className="text-[13.5px] text-soft">{percent < 99 ? `${percent} %, la lecture démarre ensuite toute seule` : "Encore quelques secondes, le fichier est finalisé…"}</span>
         </div>
       </>
     );

@@ -85,14 +85,15 @@ def _scan(cfg: Config) -> int:
     status = _call(cfg, "POST", "/rescan", {})
     if status is None:
         store = Store(cfg.data_dir)
-        store.set_devices(Tv().scan())
-        status = {"devices": store.devices, "device": store.device}
+        found = Tv().scan([d["ip"] for d in store.devices])
+        store.set_devices(found)
+        status = {"devices": store.devices, "device": store.device, "found": len(found)}
     chosen = (status["device"] or {}).get("ip")
     for d in status["devices"]:
         print(f"{'*' if d['ip'] == chosen else ' '} {d['ip']:<15} {d['name']}  ({d['model']})")
-    if not status["devices"]:
-        print("Aucune TV trouvée")
-    return 0 if status["devices"] else 1
+    if not status["found"]:
+        print("Aucune TV n'a répondu")
+    return 0 if status["found"] else 1
 
 
 def _ask_resume(position: float) -> float:

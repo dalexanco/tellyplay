@@ -67,6 +67,8 @@ class Store:
             if current:  # same TV, its IP may have changed
                 same = [d for d in devices if d["name"] == current["name"]]
                 self._data["device"] = same[0] if same else current
+                if not same:  # off or silent for now: keep it in the list
+                    self._data["devices"] = [current, *devices]
             elif len(devices) == 1:
                 self._data["device"] = devices[0]
             self._save()

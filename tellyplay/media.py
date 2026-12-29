@@ -1,5 +1,7 @@
 """File analysis, compatibility verdict and converted copy."""
 
+import fcntl
+import functools
 import hashlib
 import json
 import os
@@ -55,9 +57,17 @@ class Analysis:
 def canonical(path: str) -> str:
     """One name per file, otherwise the position is lost.
 
-    A synced folder is often a symlink, and "é" can be written in two ways.
+    A synced folder is often a symlink, "é" can be written in two ways, and macOS treats "Films" and "films" as the same.
     """
     real = os.path.realpath(os.path.expanduser(path))
+    try:
+        fd = os.open(real, os.O_RDONLY)
+        try:
+            real = os.fsdecode(fcntl.fcntl(fd, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))  # exact name on disk
+        finally:
+            os.close(fd)
+    except (OSError, AttributeError):
+        pass  # missing file, or a system other than macOS
     composed = unicodedata.normalize("NFC", real)
     return composed if os.path.exists(composed) else real
 
@@ -189,6 +199,16 @@ def copy_path(path: str, audio_index: int, cfg: Config) -> Path:
     return cfg.cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:24]}.mp4"
 
 
+@functools.cache
+def _aac_encoder(ffmpeg: str) -> str:
+    """Apple's encoder is much faster than ffmpeg's, and audio is what makes the preparation take time."""
+    try:
+        out = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        out = ""
+    return "aac_at" if " aac_at " in out else "aac"
+
+
 def convert(
     info: Analysis,
     cfg: Config,
@@ -209,7 +229,7 @@ def convert(
     cmd += ["-c:v", "copy"]
     if info.audio:
         cmd += ["-map", f"0:a:{info.audio_index}"]
-        cmd += ["-c:a", "copy"] if info.audio_copy else ["-c:a", "aac", "-b:a", "192k", "-ac", "2"]
+        cmd += ["-c:a", "copy"] if info.audio_copy else ["-c:a", _aac_encoder(cfg.ffmpeg), "-b:a", "192k", "-ac", "2"]
     cmd += ["-sn", "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", "-f", "mp4", str(part)]
 
     with tempfile.TemporaryFile("w+") as errors:

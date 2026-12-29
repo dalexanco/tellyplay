@@ -68,6 +68,11 @@ class Api(Case):
     def test_rescan(self):
         self.assertEqual(self.call("POST", "/rescan", {})["devices"][0]["name"], "Fausse TV")
 
+    def test_silent_tv_stays_listed(self):
+        self.player.tv.found = []
+        status = self.call("POST", "/rescan", {})
+        self.assertEqual((status["found"], [d["name"] for d in status["devices"]]), (0, ["Fausse TV"]))
+
     def test_errors(self):
         self.call("GET", "/nope", expect=404)
         self.call("POST", "/play", {}, expect=400)
