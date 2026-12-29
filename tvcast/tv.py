@@ -286,12 +286,17 @@ class Tv:
         self.grace, self.start_timeout = grace, start_timeout
         self.connect_timeout, self.scan_seconds = connect_timeout, scan_seconds
 
-    def scan(self) -> list[dict]:
-        """Écoute le réseau (mDNS) sans se connecter aux TV."""
-        browser = CastBrowser(SimpleCastListener(), pychromecast.create_zeroconf())
+    def scan(self, known: list[str] = ()) -> list[dict]:
+        """Écoute le réseau (mDNS) et interroge les adresses déjà connues.
+
+        L'annonce mDNS d'une TV se perd parfois : si rien ne vient, on insiste une seconde fois.
+        """
+        browser = CastBrowser(SimpleCastListener(), pychromecast.create_zeroconf(), list(known) or None)
         browser.start_discovery()
         try:
             time.sleep(self.scan_seconds)
+            if not browser.devices:
+                time.sleep(self.scan_seconds)
             found = list(browser.devices.values())
         finally:
             browser.stop_discovery()

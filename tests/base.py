@@ -76,7 +76,7 @@ class LocalTv(Tv):
         super().__init__(grace=1.5, start_timeout=1.5, connect_timeout=3)
         self.found = found
 
-    def scan(self) -> list[dict]:
+    def scan(self, known=()) -> list[dict]:
         return self.found
 
 

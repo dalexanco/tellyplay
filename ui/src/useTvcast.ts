@@ -71,7 +71,7 @@ export function useTvcast() {
       const status = await api.rescan();
       accept(status);
       if (!status.device && status.devices.length) patch({ devicesOpen: true });
-      if (!status.devices.length) {
+      if (!status.found) {
         daemon.patch({ notice: "Aucune TV trouvée. Vérifie qu'elle est allumée et sur le même réseau." });
       }
     } finally {

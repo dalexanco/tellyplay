@@ -109,7 +109,7 @@ class App:
         if not self._scan.acquire(blocking=False):
             raise ApiError(409, "Recherche déjà en cours")
         try:
-            devices = self.player.tv.scan()
+            devices = self.player.tv.scan([d["ip"] for d in self.store.devices])
         except (TvError, OSError) as err:
             self.store.log("La recherche de TV a échoué", str(err), "error")
             raise ApiError(502, "La recherche de TV a échoué", str(err)) from err
@@ -117,7 +117,7 @@ class App:
             self._scan.release()
         self.store.set_devices(devices)
         self.store.log(f"Recherche : {len(devices)} TV", ", ".join(f"{d['name']} ({d['ip']})" for d in devices))
-        return self.status()
+        return {**self.status(), "found": len(devices)}
 
     def events(self, query: dict) -> dict:
         return {"events": self.store.events(int(_number(query, "since", 0)))}

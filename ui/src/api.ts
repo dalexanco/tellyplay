@@ -83,7 +83,7 @@ export const api = {
     call<Status>("POST", "/play", options),
   control: (action: string, value?: number) => call<Status>("POST", "/control", { action, value }),
   device: (ip: string) => call<Status>("POST", "/device", { ip }),
-  rescan: () => call<Status>("POST", "/rescan", {}),
+  rescan: () => call<Status & { found: number }>("POST", "/rescan", {}),
   cache: () => call<{ count: number; bytes: number }>("GET", "/cache"),
   clearCache: () => call<{ count: number; bytes: number }>("DELETE", "/cache", {}),
   frame: (path: string, at: number) =>
