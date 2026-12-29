@@ -103,6 +103,7 @@ export async function stopDaemon(): Promise<void> {
 export interface Diagnosis {
   problem: "" | "brew" | "python" | "venv" | "repo" | "custom";
   command: string; // ce qui règle le problème, s'il y a une commande pour cela
+  rebuild: string; // non vide : la commande efface le .venv actuel
   brew: string;
   python: string;
   ffmpeg: string;
@@ -117,7 +118,7 @@ export async function diagnose(): Promise<Diagnosis | null> {
   await new Promise<void>((done, fail) => {
     spawn(`exec /bin/sh -c ${args}`, (text) => (output += text), () => done()).catch(fail);
   });
-  const found = { problem: "", command: "", brew: "", python: "", ffmpeg: "", ffprobe: "" };
+  const found = { problem: "", command: "", rebuild: "", brew: "", python: "", ffmpeg: "", ffprobe: "" };
   for (const line of output.split("\n")) {
     const at = line.indexOf("=");
     const key = line.slice(0, at);

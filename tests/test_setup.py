@@ -248,6 +248,7 @@ class Diagnosis(Sandbox):
         found = self.diagnose()
         self.assertEqual((found["problem"], found["python"]), ("venv", "1"))
         self.assertNotIn("--clear", found["command"])
+        self.assertEqual(found["rebuild"], "")
         self.assertFalse(self.venv.exists())  # le diagnostic n'écrit rien
         subprocess.run(found["command"], shell=True, check=True)
         self.assertEqual(self.calls(), [f"-m pip install -e {self.repo}"])
@@ -257,15 +258,19 @@ class Diagnosis(Sandbox):
         self.fake_python()
         subprocess.run(self.diagnose()["command"], shell=True, check=True)
         self.venv.joinpath("bin/tvcast").write_text("#!/bin/sh\nexit 1\n")
-        command = self.diagnose()["command"]
+        found = self.diagnose()
+        command = found["command"]
+        self.assertEqual(found["rebuild"], "")
         self.assertEqual(shlex.split(command), [f"{self.venv}/bin/python", "-m", "pip", "install", "-e", str(self.repo)])
 
     def test_broken_environment_is_rebuilt(self):
         self.fake_python()
         (self.venv / "bin").mkdir(parents=True)
         (self.venv / "bin/python").symlink_to("/absent/python3")  # Python désinstallé depuis
-        command = self.diagnose()["command"]
+        found = self.diagnose()
+        command = found["command"]
         self.assertIn("-m venv --clear ", command)
+        self.assertEqual(found["rebuild"], "1")  # l'écran prévient que le dossier sera effacé
         subprocess.run(command, shell=True, check=True)
         self.assertEqual(self.diagnose()["problem"], "")
 

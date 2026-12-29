@@ -37,7 +37,7 @@ quote() {
 
 brew=$(find_tool brew)
 python=$(find_python)
-problem= command=
+problem= command= rebuild=
 
 if [ "$bin" != "$venv/bin/tvcast" ]; then
   # Commande choisie à la main (TVCAST_BIN) : on ne touche pas à un environnement inconnu.
@@ -51,7 +51,7 @@ elif ! "$bin" --help >/dev/null 2>&1; then
   elif [ -n "$python" ]; then
     # --clear : un environnement abîmé (Python désinstallé, trop ancien) est refait de zéro.
     clear=
-    [ -e "$venv" ] && clear='--clear '
+    [ -e "$venv" ] && clear='--clear ' rebuild=1
     problem=venv command="$(quote "$python") -m venv $clear$(quote "$venv") && $install"
   elif [ -n "$brew" ]; then
     problem=python command="$(quote "$brew") install python"
@@ -68,6 +68,7 @@ esac
 
 echo "problem=$problem"
 echo "command=$command"
+echo "rebuild=$rebuild"  # la commande efface le .venv actuel : l'écran doit le dire
 echo "brew=$brew"
 echo "python=$has_python"
 echo "ffmpeg=$(find_tool ffmpeg)"

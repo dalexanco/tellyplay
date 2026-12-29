@@ -79,7 +79,7 @@ const ADVICE: Partial<Record<Need, string>> = {
 };
 
 function Fix() {
-  const { need, install, run, cancel } = useApp().setup;
+  const { need, install, diagnosis, run, cancel } = useApp().setup;
   if (need === "brew") return <BrewHelp />;
   if (need === "repo") {
     return <p>Le dossier de tvcast n'est plus à sa place : <Path>{__REPO__}</Path>. Remets-le là, ou reconstruis l'app depuis son nouveau dossier avec <Path>pnpm app</Path>.</p>;
@@ -92,6 +92,9 @@ function Fix() {
   return (
     <>
       <p>{ADVICE[need]}</p>
+      {need === "venv" && diagnosis?.rebuild && (
+        <p className="font-semibold text-warn">Le dossier <Path>{`${__REPO__}/.venv`}</Path> sera recréé de zéro : son contenu actuel sera effacé.</p>
+      )}
       <Command text={install.command ?? ""} />
       {running && <Verdict><span role="status">Installation en cours…</span></Verdict>}
       {failed && (

@@ -37,6 +37,11 @@ L'interface n'a pas de tests : vérifier avec `pnpm check`, puis à l'écran ave
 - La démo et le daemon utilisent le même port, 8421. En changer : `python -m tests.demo PORT`, `TVCAST_PORT` pour le daemon.
 - `TVCAST_BIN` et `TVCAST_PORT` sont figés dans la fenêtre à la construction (`ui/vite.config.js`).
 - Une nouvelle fonction native doit être ajoutée à `nativeAllowList` dans `ui/neutralino.config.json`. Y garder `injectGlobals`.
+- Outils manquants : le daemon installe ffmpeg (`tvcast/installer.py`), l'app répare ce qui l'empêche de démarrer (`ui/src/setup.sh`,
+  embarqué à la construction : reconstruire l'app après l'avoir changé). `setup.sh` ne fait que regarder et n'écrit rien.
+- Rien ne s'installe sans un clic, et la commande affichée est exactement celle lancée. `POST /install` ne lit rien de la requête.
+- Ne pas mémoriser le chemin de ffmpeg : `Config` le cherche à chaque usage, pour reconnaître un outil installé entre-temps.
+- Simuler une absence : `PATH=/usr/bin:/bin` et `TVCAST_EXTRA_PATH=/un/dossier/vide`, jamais en désinstallant un outil.
 - Pas d'icône de barre de menus : avec elle, Neutralino 6.11 plante en quittant.
 - Les couleurs par défaut de Tailwind sont désactivées : utiliser celles de `ui/src/style.css` (`ink`, `soft`, `accent`…).
 - La version est écrite à trois endroits : `pyproject.toml`, `ui/package.json`, `ui/neutralino.config.json`.
