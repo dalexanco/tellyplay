@@ -165,5 +165,4 @@ tellyplay relies on [PyChromecast](https://github.com/home-assistant-libs/pychro
 
 ## License
 
-© 2026 Dalexanco. tellyplay is licensed under [CC BY 4.0](LICENSE): you may use, modify and share it, even commercially, as long as
-you credit the author and indicate your changes.
+[MIT](LICENSE) © 2026 Dalexanco. The film images in the screenshots keep their own license, see above.

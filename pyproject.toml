@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Play a local video on a Google TV, from a Mac"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "CC-BY-4.0"
+license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["PyChromecast>=14.1,<15"]
 
