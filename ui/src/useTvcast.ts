@@ -52,8 +52,9 @@ export function useTvcast() {
   /** Une lecture vient de finir : montrer la suite à donner. */
   async function ended(p: Playback): Promise<void> {
     await daemon.loadRecents();
-    const { file } = get();
-    if (p.phase === "finished" || !p.path || (file && file.path !== p.path)) return;
+    const { file, loading } = get();
+    const elsewhere = loading ?? file?.path; // un autre fichier est à l'écran, ou en train d'y arriver
+    if (p.phase === "finished" || !p.path || (elsewhere && elsewhere !== p.path)) return;
     await prepare(p.path);
     const abnormal = p.phase === "cut" || p.phase === "rejected" || p.phase === "error";
     if (abnormal && get().file?.path === p.path) patch({ outcome: p });
