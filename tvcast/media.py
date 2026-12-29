@@ -1,6 +1,7 @@
 """Analyse d'un fichier, verdict de compatibilité et copie convertie."""
 
 import fcntl
+import functools
 import hashlib
 import json
 import os
@@ -198,6 +199,16 @@ def copy_path(path: str, audio_index: int, cfg: Config) -> Path:
     return cfg.cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:24]}.mp4"
 
 
+@functools.cache
+def _aac_encoder(ffmpeg: str) -> str:
+    """L'encodeur d'Apple est bien plus rapide que celui de ffmpeg, et c'est lui qui fait durer la préparation."""
+    try:
+        out = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        out = ""
+    return "aac_at" if " aac_at " in out else "aac"
+
+
 def convert(
     info: Analysis,
     cfg: Config,
@@ -218,7 +229,7 @@ def convert(
     cmd += ["-c:v", "copy"]
     if info.audio:
         cmd += ["-map", f"0:a:{info.audio_index}"]
-        cmd += ["-c:a", "copy"] if info.audio_copy else ["-c:a", "aac", "-b:a", "192k", "-ac", "2"]
+        cmd += ["-c:a", "copy"] if info.audio_copy else ["-c:a", _aac_encoder(cfg.ffmpeg), "-b:a", "192k", "-ac", "2"]
     cmd += ["-sn", "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", "-f", "mp4", str(part)]
 
     with tempfile.TemporaryFile("w+") as errors:
