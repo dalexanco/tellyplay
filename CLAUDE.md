@@ -67,4 +67,3 @@ The interface has no tests: check it with `pnpm check`, then on screen with the 
 - `ui/icon.svg`: the copy that `ui/scripts/pack.sh` puts in the Mac app and that the window's top bar shows. Copy it again from
   `design/icon.svg` if that one changes.
 - No SVG filter (`filter`, blur) in the icon: `sips`, used by `pack.sh`, ignores them. Shadows are made of stacked outlines.
-- `design/icons/`: the ideas explored and their boards (`planche.html`), kept as an archive, in French and under the former name.
