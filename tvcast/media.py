@@ -53,7 +53,7 @@ class Analysis:
 
 
 def canonical(path: str) -> str:
-    """Un seul nom par fichier, sinon la position se perd : ~/Dropbox est un lien, et « é » s'écrit de deux façons."""
+    """Un seul nom par fichier, sinon la position se perd : un dossier synchronisé est souvent un lien, et « é » s'écrit de deux façons."""
     real = os.path.realpath(os.path.expanduser(path))
     composed = unicodedata.normalize("NFC", real)
     return composed if os.path.exists(composed) else real
