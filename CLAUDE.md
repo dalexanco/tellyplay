@@ -59,6 +59,8 @@ Tests and demo
 Window
 
 - `TELLYPLAY_BIN` and `TELLYPLAY_PORT` are baked into the window at build time (`ui/vite.config.js`).
+  A leading `~/` in `TELLYPLAY_BIN` is the home folder of whoever runs the app (`ui/src/native.ts`, `ui/src/setup.sh`):
+  releases use it.
 - A new native function must be added to `nativeAllowList` in `ui/neutralino.config.json`. Keep `injectGlobals` there.
 - Missing tools: the daemon installs ffmpeg (`tellyplay/installer.py`), the app repairs what keeps the daemon from starting
   (`ui/src/setup.sh`, embedded at build time: rebuild the app after changing it). `setup.sh` only looks and writes nothing.

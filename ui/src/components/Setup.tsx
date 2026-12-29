@@ -84,6 +84,16 @@ function Fix() {
   if (need === "repo") {
     return <p>The tellyplay folder is no longer where it was: <Path>{__REPO__}</Path>. Put it back, or rebuild the app from its new folder with <Path>pnpm app</Path>.</p>;
   }
+  // A path in the home folder is how releases are built: whoever runs one has no build of their own to redo.
+  if (need === "custom" && __TELLYPLAY__.startsWith("~/")) {
+    return (
+      <p>
+        The app runs <Path>{__TELLYPLAY__}</Path>, which is missing or does not work. Install tellyplay there by following
+        the steps of the release this app comes from, on <Path>github.com/dalexanco/tellyplay/releases</Path>. The next step
+        then shows up on its own.
+      </p>
+    );
+  }
   if (need === "custom") {
     return <p>The app was built to run <Path>{__TELLYPLAY__}</Path>, which does not work. Fix that command, or rebuild the app without <Path>TELLYPLAY_BIN</Path>.</p>;
   }

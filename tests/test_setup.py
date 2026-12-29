@@ -280,6 +280,28 @@ class Diagnosis(Sandbox):
         found = self.diagnose("/absent/bin/tellyplay")
         self.assertEqual((found["problem"], found["command"]), ("custom", ""))
 
+    def test_command_in_the_home_folder(self):
+        # Space, apostrophe, accent, and what a shell would expand if the path were not quoted.
+        home = self.dir / "Zoé's \"home\" $USER `id`"
+        os.environ["HOME"] = str(home)
+        found = self.diagnose("~/.tellyplay/bin/tellyplay")
+        self.assertEqual((found["problem"], found["command"], found["python"]), ("custom", "", ""))
+        self.fake_python()
+        self.assertEqual(self.diagnose("~/.tellyplay/bin/tellyplay")["python"], "1")
+        command = home / ".tellyplay/bin/tellyplay"
+        command.parent.mkdir(parents=True)
+        command.write_text("#!/bin/sh\nexit 0\n")
+        command.chmod(0o755)
+        self.assertEqual(self.diagnose("~/.tellyplay/bin/tellyplay")["problem"], "")
+        self.assertEqual(self.calls(), [])  # nothing is installed
+
+    def test_only_the_home_prefix_is_expanded(self):
+        os.environ["HOME"] = str(self.dir)
+        self.tool("tellyplay")
+        for path in ("$HOME/bin/tellyplay", "/~/bin/tellyplay", "~nobody/bin/tellyplay"):
+            self.assertEqual(self.diagnose(path)["problem"], "custom", path)
+        self.assertEqual(self.diagnose("~/bin/tellyplay")["problem"], "")
+
     def test_reports_ffmpeg(self):
         self.assertEqual(self.diagnose()["ffmpeg"], "")
         path = self.tool("ffmpeg")

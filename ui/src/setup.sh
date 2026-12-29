@@ -1,9 +1,13 @@
 # What the daemon needs in order to start, and the command that fixes the first thing missing.
-# Arguments: the repository folder, the tellyplay command the app runs.
+# Arguments: the repository folder, the tellyplay command the app runs (a leading ~/ is the user's home folder).
 # Installs nothing and writes nothing: the app shows `command`, then runs it as is when asked to.
 # Passed to /bin/sh by the app (ui/src/native.ts), tested by tests/test_setup.py.
 repo=${1%/}
 bin=$2
+# Releases are built with such a path. Only this prefix is expanded, as in ui/src/native.ts.
+case $bin in
+  "~/"*) bin=$HOME/${bin#"~/"} ;;
+esac
 venv=$repo/.venv
 search=$PATH:${TELLYPLAY_EXTRA_PATH-/opt/homebrew/bin:/usr/local/bin}
 
@@ -63,6 +67,7 @@ fi
 # Python is fine if the daemon starts with it, even when it is not in the PATH.
 case $problem in
   python | brew) has_python= ;;
+  custom) has_python=${python:+1} ;;  # nothing proves that the daemon has one
   *) has_python=1 ;;
 esac
 

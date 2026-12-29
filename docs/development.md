@@ -74,8 +74,13 @@ and the Python package. The release notes give the installation steps, followed 
 ### What a downloaded app can do
 
 The app contains neither Python nor tellyplay: it starts a command whose path is set at build time. Releases are built with
-`TELLYPLAY_BIN=/usr/local/bin/tellyplay`, so the user installs the Python package and links the command there. Without it, the
-app says that this command does not work. A default build would look for the runner's checkout, which no other Mac has.
+`TELLYPLAY_BIN="~/.tellyplay/bin/tellyplay"`, so the user installs the Python package in `~/.tellyplay`, without `sudo`.
+Without it, the app says that this command does not work. A default build would look for the runner's checkout, which no other
+Mac has.
+
+A leading `~/` is kept as written in the build, and stands for the home folder of whoever runs the app: `ui/src/native.ts`
+resolves it to start the daemon, `ui/src/setup.sh` to diagnose. Nothing else in the path is expanded. Quote it when setting
+`TELLYPLAY_BIN` in a shell, or the shell replaces `~` with your own home folder.
 
 The app is signed ad hoc and not notarized: macOS blocks its first launch until it is allowed in System Settings.
 

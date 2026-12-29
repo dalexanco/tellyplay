@@ -84,6 +84,9 @@ async function spawn(command: string, onOutput: (text: string) => void, onExit: 
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
+/** A leading ~/ is the home folder of whoever runs the app. Nothing else in the path is expanded. */
+const quoteCommand = (path: string) => (path.startsWith("~/") ? `"$HOME"${quote(path.slice(1))}` : quote(path));
+
 /** Paths of the files of the last drag, kept by macOS on a pasteboard of its own. Constant script. */
 async function draggedPaths(): Promise<string[]> {
   const script = `ObjC.import("AppKit");
@@ -106,7 +109,7 @@ export const ownsDaemon = () => daemon !== null;
 export async function startDaemon(): Promise<void> {
   if (!native || daemon !== null) return;
   let exited = false;
-  const id = await spawn(`exec ${quote(__TELLYPLAY__)} daemon --attached`, () => {}, () => {
+  const id = await spawn(`exec ${quoteCommand(__TELLYPLAY__)} daemon --attached`, () => {}, () => {
     exited = true;
     daemon = null;
     daemonExit();

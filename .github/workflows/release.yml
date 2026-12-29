@@ -67,7 +67,8 @@ jobs:
         working-directory: ui
         env:
           # The path is baked into the app. The default one is inside the runner's checkout, which no other Mac has.
-          TELLYPLAY_BIN: /usr/local/bin/tellyplay
+          # The app reads ~/ as the home folder of whoever runs it, so installing needs no administrator rights.
+          TELLYPLAY_BIN: "~/.tellyplay/bin/tellyplay"
         run: |
           pnpm install --frozen-lockfile
           pnpm app
@@ -108,16 +109,16 @@ jobs:
           cat > notes.md <<EOF
           ## Installation
 
-          The app does not work on its own: it starts the \`tellyplay\` command, expected at \`/usr/local/bin/tellyplay\`.
+          The app does not work on its own: it starts the \`tellyplay\` command, expected at \`~/.tellyplay/bin/tellyplay\`.
           With [Homebrew](https://brew.sh) installed, in Terminal:
 
           \`\`\`sh
           brew install python ffmpeg
           "\$(brew --prefix)/bin/python3" -m venv ~/.tellyplay
           ~/.tellyplay/bin/pip install "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/tellyplay-$version-py3-none-any.whl"
-          sudo mkdir -p /usr/local/bin
-          sudo ln -sf ~/.tellyplay/bin/tellyplay /usr/local/bin/tellyplay
           \`\`\`
+
+          To use it in Terminal too, type \`~/.tellyplay/bin/tellyplay\`.
 
           Then unzip the app for your Mac: \`arm64\` for Apple silicon, \`x64\` for Intel. It needs macOS 13 or later.
 
