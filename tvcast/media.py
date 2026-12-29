@@ -1,5 +1,6 @@
 """Analyse d'un fichier, verdict de compatibilité et copie convertie."""
 
+import fcntl
 import hashlib
 import json
 import os
@@ -55,9 +56,17 @@ class Analysis:
 def canonical(path: str) -> str:
     """Un seul nom par fichier, sinon la position se perd.
 
-    Un dossier synchronisé est souvent un lien, et « é » s'écrit de deux façons.
+    Un dossier synchronisé est souvent un lien, « é » s'écrit de deux façons, et macOS confond « Films » et « films ».
     """
     real = os.path.realpath(os.path.expanduser(path))
+    try:
+        fd = os.open(real, os.O_RDONLY)
+        try:
+            real = os.fsdecode(fcntl.fcntl(fd, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))  # nom exact sur le disque
+        finally:
+            os.close(fd)
+    except (OSError, AttributeError):
+        pass  # fichier absent, ou autre système que macOS
     composed = unicodedata.normalize("NFC", real)
     return composed if os.path.exists(composed) else real
 
