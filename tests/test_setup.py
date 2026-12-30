@@ -25,6 +25,8 @@ SETUP = ROOT / "ui/src/setup.sh"
 SYSTEM = "/usr/bin:/bin"  # no ffmpeg or Homebrew here, and Apple's Python is ignored
 
 
+# setup.sh is run by the /bin/sh of macOS, and on Linux ffmpeg is in /usr/bin. ci.yml runs this module on macOS.
+@unittest.skipUnless(sys.platform == "darwin", "simulates a bare Mac: needs macOS /bin/sh and no ffmpeg in /usr/bin")
 class Sandbox(unittest.TestCase):
     """A bare Mac: only `self.bin` can contain tools."""
 

@@ -99,6 +99,10 @@ class FakeTv:
                 conn.shutdown(socket.SHUT_RDWR)
 
     def close(self) -> None:
+        try:
+            self._socket.shutdown(socket.SHUT_RDWR)  # on Linux, close() alone leaves a pending accept() listening
+        except OSError:
+            pass  # macOS refuses to shut down a listening socket
         self._socket.close()
         self.drop_connections()
 

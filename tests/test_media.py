@@ -1,6 +1,7 @@
 import hashlib
 import json
 import subprocess
+import sys
 import threading
 import unicodedata
 import unittest
@@ -27,6 +28,8 @@ class Titles(unittest.TestCase):
                 self.assertEqual(media.clean_title("/x/" + name), title)
 
 
+# ci.yml runs this class on macOS.
+@unittest.skipUnless(sys.platform == "darwin", "needs macOS: F_GETPATH and a case-insensitive disk")
 class Paths(Case):
     def test_one_name_per_file(self):
         real = self.dir.resolve() / "Été.mp4"
